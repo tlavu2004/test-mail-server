@@ -93,7 +93,7 @@ public class MailServerTest {
     }
 
     @AfterAll
-    public static void tearDown() throws Exception {
+    public static void tearDown() {
         MailServer.getInstance().shutdown();
     }
 
@@ -135,30 +135,31 @@ public class MailServerTest {
         Transport.send(message);
 
         // Receiving mail
-        final Store store = session.getStore();
-        store.connect();
-        final Folder inbox = store.getFolder("INBOX");
-        inbox.open(Folder.READ_WRITE);
-        final Message[] messages = inbox.getMessages();
-        assertNotNull(messages);
-        assertTrue(messages.length >= 1);
+        try (Store store = session.getStore()) {
+            store.connect();
+            try (Folder inbox = store.getFolder("INBOX")) {
+                inbox.open(Folder.READ_WRITE);
+                final Message[] messages = inbox.getMessages();
+                assertNotNull(messages);
+                assertTrue(messages.length >= 1);
 
-        Message testMessage = null;
-        for (Message mail : messages) {
-            if (mail.isSet(Flags.Flag.DELETED)) {
-                continue;
-            }
-            mail.setFlag(Flags.Flag.DELETED, true);
-            if (testMessage == null && "Test message".equals(mail.getSubject())) {
-                testMessage = mail;
+                Message testMessage = null;
+                for (Message mail : messages) {
+                    if (mail.isSet(Flags.Flag.DELETED)) {
+                        continue;
+                    }
+                    mail.setFlag(Flags.Flag.DELETED, true);
+                    if (testMessage == null && "Test message".equals(mail.getSubject())) {
+                        testMessage = mail;
+                    }
+                }
+                assertNotNull(testMessage);
+                final Object content = testMessage.getContent();
+                assertTrue(content instanceof Multipart);
+                bodyPart = ((Multipart) content).getBodyPart(0);
+                assertTrue(bodyPart.getContentType().startsWith("text/plain"));
+                assertEquals("Test message", bodyPart.getContent());
             }
         }
-        assertNotNull(testMessage);
-        final Object content = testMessage.getContent();
-        assertTrue(content instanceof Multipart);
-        bodyPart = ((Multipart) content).getBodyPart(0);
-        assertTrue(bodyPart.getContentType().startsWith("text/plain"));
-        assertEquals("Test message", bodyPart.getContent());
-        inbox.close(true);
     }
 }
