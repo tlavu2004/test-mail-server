@@ -1,0 +1,23 @@
+# Normalize text, including Java, Maven, documentation and shell scripts.
+* text=auto eol=lf
+mvnw text eol=lf
+*.sh text eol=lf
+
+# Windows launchers
+*.bat text eol=crlf
+*.cmd text eol=crlf
+*.ps1 text eol=crlf
+
+# Preserve wire-format email fixtures, including malformed line endings.
+*.eml -text !eol
+
+# Binary attachments and build artifacts
+*.jar binary
+*.class binary
+*.zip binary
+*.pdf binary
+*.docx binary
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.gif binary
