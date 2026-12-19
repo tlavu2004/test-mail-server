@@ -5,11 +5,11 @@ The listeners bind to all interfaces. Use an isolated test environment and synth
 
 ## Build and run
 
-Build with Maven 3.9 and JDK 21 or 25. Run these commands from the repository root. The ports below are examples.
+Build with Maven 3.9.11 and JDK 25. Run these commands from the repository root. The ports below are examples.
 
 ```sh
 mvn clean verify
-java -jar target/test-mail-server-1.1.jar -c -s 2225 -p 3335 -m data/mailbox
+java -jar target/test-mail-server-2.0.0-SNAPSHOT.jar -c -s 2225 -p 3335 -m data/mailbox
 ```
 
 Connect to SMTP at `127.0.0.1:2225` and POP3 at `127.0.0.1:3335`. Stop with Ctrl+C.
@@ -19,10 +19,10 @@ Use uppercase SMTP commands. The current parser rejects lowercase commands such 
 `ehlo`, including those sent by Python’s standard `smtplib` client.
 
 For desktop mode, omit `-c`. The JAR does not bundle JavaFX. Set the module path to
-the JavaFX SDK's `lib` directory (tested with OpenJFX 17.0.12 on Windows).
+the JavaFX SDK's `lib` directory (tested with OpenJFX 25.0.5 on Windows).
 
 ```sh
-java --module-path /path/to/javafx-sdk/lib --add-modules javafx.controls -jar target/test-mail-server-1.1.jar
+java --module-path /path/to/javafx-sdk/lib --add-modules javafx.controls --enable-native-access=javafx.graphics -jar target/test-mail-server-2.0.0-SNAPSHOT.jar
 ```
 
 ## Project layout
@@ -43,9 +43,10 @@ the UI packages. The packaged application logs to stdout at INFO via `logback.xm
 Maven tests use `src/test/resources/logback-test.xml` at WARN. The test configuration
 is excluded from the application JAR.
 
-## Changes in 1.1
+## Changes in 2.0.0-SNAPSHOT
 
-- Maven resolves JavaFX at compile time on JDK 17+. The JAR targets Java 8 bytecode.
+- Both modes require Java 25. Maven provides JavaFX 25 at compile time. Desktop users need a matching JavaFX 25 SDK for their platform.
+- Netty 4.2 handles network I/O. Integration tests use JUnit Jupiter 6 and Jakarta Mail.
 - Server startup waits for the socket to bind and reports port conflicts immediately.
 - Tests use temporary mailboxes and dynamically allocated ports.
 - The Maven group is now io.github.tlavu2004. Java callers must update imports. The main class is io.github.tlavu2004.testmailserver.MailServer. CLI flags are unchanged.
