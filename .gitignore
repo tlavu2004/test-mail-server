@@ -1,4 +1,18 @@
-.idea
-*.iml
-target
+# Maven and build output
+target/
 dependency-reduced-pom.xml
+*.class
+
+# IDE and local tooling
+.idea/
+*.iml
+.vscode/
+.classpath
+.project
+.settings/
+out/
+
+# Mailboxes and logs
+/.test-mail-server/
+/data/mailbox/
+*.log
