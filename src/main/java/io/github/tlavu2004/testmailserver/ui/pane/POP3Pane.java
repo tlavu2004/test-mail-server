@@ -31,7 +31,7 @@ import io.github.tlavu2004.testmailserver.event.session.SessionEvent;
  *
  * @author <a href="mailto:eugene.khrustalev@gmail.com">Eugene Khrustalev</a>
  */
-public class POP3Pane extends ServerPane {
+public final class POP3Pane extends ServerPane {
 
     private static final Logger logger = LoggerFactory.getLogger(POP3Pane.class);
 

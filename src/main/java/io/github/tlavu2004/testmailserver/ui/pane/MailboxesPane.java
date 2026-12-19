@@ -44,7 +44,7 @@ import io.github.tlavu2004.testmailserver.ui.event.UIEventBus;
  *
  * @author <a href="mailto:eugene.khrustalev@gmail.com">Eugene Khrustalev</a>
  */
-public class MailboxesPane extends BorderPane {
+public final class MailboxesPane extends BorderPane {
 
     private final ResourceBundle bundle = ResourceBundle.getBundle(MailboxesPane.class.getName());
     private final Mailboxes mailboxes;

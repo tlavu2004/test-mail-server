@@ -35,7 +35,7 @@ import io.github.tlavu2004.testmailserver.event.smtp.SMTPSessionLogEvent;
  *
  * @author <a href="mailto:eugene.khrustalev@gmail.com">Eugene Khrustalev</a>
  */
-public class SMTPPane extends ServerPane {
+public final class SMTPPane extends ServerPane {
 
     private static final Logger logger = LoggerFactory.getLogger(SMTPPane.class);
 

@@ -74,8 +74,8 @@ public class Mailboxes {
      * @return the list of mailboxes
      */
     public Set<String> getMailboxes() {
-        try {
-            return Files.walk(getRoot().toPath(), 1)
+        try (var paths = Files.walk(getRoot().toPath(), 1)) {
+            return paths
                 .map(Path::toFile)
                 .filter(File::isDirectory)
                 .filter(file -> getRoot().equals(file.getParentFile()))

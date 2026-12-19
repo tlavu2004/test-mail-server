@@ -19,7 +19,6 @@ package io.github.tlavu2004.testmailserver.protocol.smtp;
 import java.io.File;
 import java.io.FileOutputStream;
 import java.io.IOException;
-import java.io.Serializable;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Set;
@@ -91,7 +90,7 @@ public class SMTPHandler extends ChannelInboundHandlerAdapter {
                     logger.debug("File '{}' deleted", state.file.getAbsolutePath());
                 }
             } catch (Exception ex) {
-                logger.error("Could not delete file '{}': {}", state.file.getAbsolutePath(), ex.getMessage());
+                logger.error("Could not delete file '{}': {}", state.file, ex.getMessage());
             }
         }
 
@@ -203,7 +202,7 @@ public class SMTPHandler extends ChannelInboundHandlerAdapter {
     /**
      * SMTP session state.
      */
-    private static class State implements Serializable {
+    private static class State {
         private final List<String> to = new ArrayList<>();
         private String from;
         private File file;
@@ -223,7 +222,7 @@ public class SMTPHandler extends ChannelInboundHandlerAdapter {
                 }
                 stream.write(message.getBytes());
             } catch (IOException ex) {
-                logger.error("Could not write data to file '{}': {}", file.getAbsolutePath(), ex.getMessage());
+                logger.error("Could not write data to file '{}': {}", file, ex.getMessage());
                 throw new RuntimeException(ex);
             }
         }
@@ -238,7 +237,7 @@ public class SMTPHandler extends ChannelInboundHandlerAdapter {
                 try {
                     stream.close();
                 } catch (IOException ex) {
-                    logger.error("Could not close file '{}': {}", file.getAbsolutePath(), ex.getMessage());
+                    logger.error("Could not close file '{}': {}", file, ex.getMessage());
                     throw new RuntimeException(ex);
                 }
             }

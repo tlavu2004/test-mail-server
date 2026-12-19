@@ -17,7 +17,6 @@
 package io.github.tlavu2004.testmailserver.protocol.pop3;
 
 import java.io.File;
-import java.io.Serializable;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.ListIterator;
@@ -328,7 +327,7 @@ public class POP3Handler extends ChannelInboundHandlerAdapter {
     /**
      * POP3 session state.
      */
-    private static class State implements Serializable {
+    private static class State {
         private String mailbox;
         private List<String> messages;
         private List<String> deleted;
