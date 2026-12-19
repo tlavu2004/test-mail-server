@@ -107,10 +107,10 @@ abstract class ServerPane extends BorderPane {
 
         titlePane.getChildren().add(portField);
 
-        final Image startImage = new Image(ServerPane.class.getResource("/start.png").toExternalForm());
+        final Image startImage = new Image(ServerPane.class.getResource("/icons/actions/start.png").toExternalForm());
         final Tooltip startTooltip = new Tooltip(getString("startButton.tooltip"));
 
-        final Image stopImage = new Image(ServerPane.class.getResource("/stop.png").toExternalForm());
+        final Image stopImage = new Image(ServerPane.class.getResource("/icons/actions/stop.png").toExternalForm());
         final Tooltip stopTooltip = new Tooltip(getString("stopButton.tooltip"));
 
         startStopButton = new Hyperlink();
@@ -290,9 +290,9 @@ abstract class ServerPane extends BorderPane {
     private static class SessionViewCell extends ListCell<SessionViewItem> {
 
         private static final Image active = new Image(
-            ServerPane.class.getResource("/greenbull.png").toExternalForm());
+            ServerPane.class.getResource("/icons/status/greenbull.png").toExternalForm());
         private static final Image closed = new Image(
-            ServerPane.class.getResource("/redbull.png").toExternalForm());
+            ServerPane.class.getResource("/icons/status/redbull.png").toExternalForm());
 
         private final ImageView imageView = new ImageView();
 
@@ -313,9 +313,9 @@ abstract class ServerPane extends BorderPane {
     private static class LogViewCell extends ListCell<SessionLogEvent> {
 
         private static final Image server = new Image(
-            ServerPane.class.getResource("/right.png").toExternalForm());
+            ServerPane.class.getResource("/icons/direction/right.png").toExternalForm());
         private static final Image client = new Image(
-            ServerPane.class.getResource("/left.png").toExternalForm());
+            ServerPane.class.getResource("/icons/direction/left.png").toExternalForm());
 
         private final ImageView imageView = new ImageView();
 
