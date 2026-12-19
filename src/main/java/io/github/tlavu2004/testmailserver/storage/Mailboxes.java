@@ -27,16 +27,15 @@ import java.util.Iterator;
 import java.util.List;
 import java.util.Set;
 import java.util.TreeSet;
+import java.util.function.Consumer;
 import java.util.stream.Collectors;
 
 import org.apache.commons.io.FileUtils;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
-import io.github.tlavu2004.testmailserver.MailServer;
 import io.github.tlavu2004.testmailserver.event.mailbox.MailboxEvent;
 import io.github.tlavu2004.testmailserver.event.mailbox.MailboxEvent.Type;
-import io.github.tlavu2004.testmailserver.ui.event.UIEventBus;
 
 /**
  * Mailboxes manager.
@@ -48,6 +47,8 @@ public class Mailboxes {
     private static final Logger logger = LoggerFactory.getLogger(Mailboxes.class);
     private static final SimpleDateFormat SDF = new SimpleDateFormat("yyyyMMddHHmmssSSS");
 
+    private final Consumer<? super MailboxEvent> events;
+    private volatile boolean redirectToSender;
     private File root;
 
     /**
@@ -56,7 +57,20 @@ public class Mailboxes {
      * @param root path to root directory to store user mailboxes
      */
     public Mailboxes(File root) {
+        this(root, event -> { });
+    }
+
+    public Mailboxes(File root, Consumer<? super MailboxEvent> events) {
+        this.events = events;
         this.root = root;
+    }
+
+    public boolean isRedirectToSender() {
+        return redirectToSender;
+    }
+
+    public void setRedirectToSender(boolean redirectToSender) {
+        this.redirectToSender = redirectToSender;
     }
 
     public File getRoot() {
@@ -120,7 +134,7 @@ public class Mailboxes {
         final String fileName = SDF.format(new Date()) + ".msg";
 
         final Set<String> destinations;
-        if (MailServer.getInstance().isRedirectToSender()) {
+        if (redirectToSender) {
             destinations = Collections.singleton(stripRecipient(from));
         } else {
             destinations = to.stream().map(this::stripRecipient).collect(Collectors.toSet());
@@ -131,10 +145,9 @@ public class Mailboxes {
 
         destinationFiles.forEach(dest -> copyFile(message, dest));
 
-        // Notify UI
         destinations.stream()
             .map(dest -> new MailboxEvent(dest, fileName, Type.CREATED))
-            .forEach(UIEventBus::post);
+            .forEach(events);
 
         return destinationFiles.stream().map(File::getAbsolutePath).collect(Collectors.toSet());
     }

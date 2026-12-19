@@ -18,6 +18,7 @@ package io.github.tlavu2004.testmailserver;
 
 import java.io.File;
 import java.net.InetSocketAddress;
+import java.util.function.Consumer;
 
 import io.netty.bootstrap.ServerBootstrap;
 import io.netty.channel.Channel;
@@ -45,6 +46,7 @@ import io.github.tlavu2004.testmailserver.protocol.pop3.POP3Handler;
 import io.github.tlavu2004.testmailserver.protocol.smtp.SMTPHandler;
 import io.github.tlavu2004.testmailserver.storage.Mailboxes;
 import io.github.tlavu2004.testmailserver.ui.application.Application;
+import io.github.tlavu2004.testmailserver.ui.event.UIEventBus;
 
 /**
  * Mail server.
@@ -54,7 +56,7 @@ import io.github.tlavu2004.testmailserver.ui.application.Application;
 public class MailServer {
 
     private static final Logger logger = LoggerFactory.getLogger(MailServer.class);
-    static MailServer INSTANCE; // package visible for testing purpose
+    private static MailServer INSTANCE; // Shared only by the desktop launcher and JavaFX panes.
     //
     private final EventLoopGroup bossGroup = new DaemonEventLoopGroup("listener-");
     private final EventLoopGroup workerGroup = new DaemonEventLoopGroup("worker-");
@@ -64,10 +66,7 @@ public class MailServer {
     private Channel smtpChannel;
     private int pop3Port = 1100;
     private Channel pop3Channel;
-    /**
-     * {@code true} if all incoming SMTP messages must be redirected to the senders mailbox.
-     */
-    private boolean redirectToSender;
+    private final Consumer<Object> events;
 
     /**
      * Creates a server channel manager.
@@ -75,7 +74,22 @@ public class MailServer {
      * @param mailboxes user mailboxes manager
      */
     public MailServer(Mailboxes mailboxes) {
+        this(mailboxes, event -> { });
+    }
+
+    /**
+     * Routes both mailbox and session notifications to one per-server listener.
+     *
+     * @param directory storage root
+     * @param events thread-safe listener invoked on network worker threads
+     */
+    public MailServer(File directory, Consumer<Object> events) {
+        this(new Mailboxes(directory, events), events);
+    }
+
+    private MailServer(Mailboxes mailboxes, Consumer<Object> events) {
         this.mailboxes = mailboxes;
+        this.events = events;
     }
 
     public static MailServer getInstance() {
@@ -125,36 +139,38 @@ public class MailServer {
                 return;
             }
         }
-        INSTANCE = new MailServer(new Mailboxes(mailboxesDir));
-        INSTANCE.redirectToSender = cmdLine.hasOption("sr");
+        final Consumer<Object> events = cmdLine.hasOption("c") ? event -> { } : UIEventBus::post;
+        final MailServer server = new MailServer(mailboxesDir, events);
+        server.setRedirectToSender(cmdLine.hasOption("sr"));
 
         int port = Integer.valueOf(cmdLine.getOptionValue("s", "0"));
         if (port > 0) {
-            INSTANCE.startSMTP(port);
+            server.startSMTP(port);
         }
 
         port = Integer.valueOf(cmdLine.getOptionValue("p", "0"));
         if (port > 0) {
-            INSTANCE.startPOP3(port);
+            server.startPOP3(port);
         }
 
-        if (INSTANCE.smtpChannel == null && INSTANCE.pop3Channel == null && cmdLine.hasOption("c")) {
+        if (server.smtpChannel == null && server.pop3Channel == null && cmdLine.hasOption("c")) {
             HelpFormatter.builder().get().printHelp("test-mail-server", null, options, null, true);
             return;
         }
 
         if (!cmdLine.hasOption("c")) {
             // Start the GUI
+            INSTANCE = server;
             Application.launch(Application.class, args);
         } else {
             // Add shutdown hook
-            Runtime.getRuntime().addShutdownHook(new Thread(INSTANCE::shutdown));
+            Runtime.getRuntime().addShutdownHook(new Thread(server::shutdown));
             // Wait for channels
-            if (INSTANCE.smtpChannel != null) {
-                INSTANCE.smtpChannel.closeFuture().sync();
+            if (server.smtpChannel != null) {
+                server.smtpChannel.closeFuture().sync();
             }
-            if (INSTANCE.pop3Channel != null) {
-                INSTANCE.pop3Channel.closeFuture().sync();
+            if (server.pop3Channel != null) {
+                server.pop3Channel.closeFuture().sync();
             }
         }
     }
@@ -177,7 +193,7 @@ public class MailServer {
     public Channel startSMTP(int port) throws Exception {
         stopSMTP();
         logger.info("Starting SMTP server on port {}...", port);
-        smtpChannel = startChannel(port, new SMTPHandler());
+        smtpChannel = startChannel(port, new SMTPHandler(mailboxes, events));
         smtpPort = ((InetSocketAddress) smtpChannel.localAddress()).getPort();
         return smtpChannel;
     }
@@ -215,7 +231,7 @@ public class MailServer {
     public Channel startPOP3(int port) throws Exception {
         stopPOP3();
         logger.info("Starting POP3 server on port {}...", port);
-        pop3Channel = startChannel(port, new POP3Handler());
+        pop3Channel = startChannel(port, new POP3Handler(mailboxes, events));
         pop3Port = ((InetSocketAddress) pop3Channel.localAddress()).getPort();
         return pop3Channel;
     }
@@ -242,11 +258,11 @@ public class MailServer {
     }
 
     public boolean isRedirectToSender() {
-        return redirectToSender;
+        return mailboxes.isRedirectToSender();
     }
 
     public void setRedirectToSender(boolean redirectToSender) {
-        this.redirectToSender = redirectToSender;
+        mailboxes.setRedirectToSender(redirectToSender);
     }
 
     public Mailboxes getMailboxes() {

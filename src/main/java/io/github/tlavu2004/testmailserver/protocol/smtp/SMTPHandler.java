@@ -23,6 +23,7 @@ import java.io.Serializable;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Set;
+import java.util.function.Consumer;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
@@ -37,12 +38,11 @@ import io.netty.util.AttributeKey;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
-import io.github.tlavu2004.testmailserver.MailServer;
 import io.github.tlavu2004.testmailserver.event.session.SessionEvent;
 import io.github.tlavu2004.testmailserver.event.session.SessionLogEvent.Direction;
 import io.github.tlavu2004.testmailserver.event.smtp.SMTPSessionEvent;
 import io.github.tlavu2004.testmailserver.event.smtp.SMTPSessionLogEvent;
-import io.github.tlavu2004.testmailserver.ui.event.UIEventBus;
+import io.github.tlavu2004.testmailserver.storage.Mailboxes;
 
 /**
  * SMTP server handler.
@@ -54,6 +54,14 @@ public class SMTPHandler extends ChannelInboundHandlerAdapter {
 
     private static final Logger logger = LoggerFactory.getLogger(SMTPHandler.class);
     private static final Pattern RCPT_PATTERN = Pattern.compile("^.*<([^>]+)>$");
+
+    private final Mailboxes mailboxes;
+    private final Consumer<Object> events;
+
+    public SMTPHandler(Mailboxes mailboxes, Consumer<Object> events) {
+        this.mailboxes = mailboxes;
+        this.events = events;
+    }
 
     @Override
     public void channelRegistered(ChannelHandlerContext ctx) throws Exception {
@@ -69,8 +77,8 @@ public class SMTPHandler extends ChannelInboundHandlerAdapter {
         channel.writeAndFlush(message);
 
         // Notify UI
-        UIEventBus.post(new SMTPSessionEvent(channel.id().toString(), SessionEvent.Type.CREATED));
-        UIEventBus.post(new SMTPSessionLogEvent(channel.id().toString(), Direction.SERVER, message));
+        events.accept(new SMTPSessionEvent(channel.id().toString(), SessionEvent.Type.CREATED));
+        events.accept(new SMTPSessionLogEvent(channel.id().toString(), Direction.SERVER, message));
     }
 
     @Override
@@ -96,7 +104,7 @@ public class SMTPHandler extends ChannelInboundHandlerAdapter {
         }
 
         // Notify UI
-        UIEventBus.post(new SMTPSessionEvent(channelId, SessionEvent.Type.CLOSED));
+        events.accept(new SMTPSessionEvent(channelId, SessionEvent.Type.CLOSED));
     }
 
     @Override
@@ -124,7 +132,7 @@ public class SMTPHandler extends ChannelInboundHandlerAdapter {
         logger.debug("<<: {}", msg);
 
         final String message = msg.toString();
-        UIEventBus.post(new SMTPSessionLogEvent(channelId, Direction.CLIENT, message));
+        events.accept(new SMTPSessionLogEvent(channelId, Direction.CLIENT, message));
 
         final Attribute<State> attr = channel.attr(AttributeKey.valueOf("state"));
         final State state = attr.get();
@@ -137,7 +145,7 @@ public class SMTPHandler extends ChannelInboundHandlerAdapter {
                 state.data = false;
                 final long length = state.close();
                 if (state.file != null) {
-                    final Set<String> files = MailServer.getInstance().getMailboxes()
+                    final Set<String> files = mailboxes
                         .addMessage(state.from, state.to, state.file);
                     logger.info("Message saved to {}", files);
                 }
@@ -193,7 +201,7 @@ public class SMTPHandler extends ChannelInboundHandlerAdapter {
         }
         logger.debug(">>: {}", response.trim());
         channel.writeAndFlush(response);
-        UIEventBus.post(new SMTPSessionLogEvent(channelId, Direction.SERVER, response));
+        events.accept(new SMTPSessionLogEvent(channelId, Direction.SERVER, response));
 
         if (closeConnection) {
             ctx.close();
