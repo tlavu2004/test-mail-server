@@ -98,7 +98,6 @@
                         </goals>
                         <configuration>
                             <configLocation>config/checkstyle.xml</configLocation>
-                            <encoding>UTF-8</encoding>
                             <failsOnError>true</failsOnError>
                             <violationSeverity>warning</violationSeverity>
                             <consoleOutput>true</consoleOutput>
@@ -122,6 +121,7 @@
                                 <filter>
                                     <artifact>*:*</artifact>
                                     <excludes>
+                                        <exclude>META-INF/MANIFEST.MF</exclude>
                                         <exclude>module-info.class</exclude>
                                         <exclude>META-INF/versions/*/module-info.class</exclude>
                                         <exclude>META-INF/*.SF</exclude>
