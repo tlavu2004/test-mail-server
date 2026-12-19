@@ -94,7 +94,7 @@ public class MailServerTest {
     }
 
     @AfterAll
-    public static void tearDown() throws Exception {
+    public static void tearDown() {
         server.shutdown();
     }
 
