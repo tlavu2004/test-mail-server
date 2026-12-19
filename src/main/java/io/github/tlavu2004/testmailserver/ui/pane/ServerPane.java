@@ -290,9 +290,9 @@ abstract class ServerPane extends BorderPane {
     private static class SessionViewCell extends ListCell<SessionViewItem> {
 
         private static final Image active = new Image(
-            ServerPane.class.getResource("/icons/status/greenbull.png").toExternalForm());
+            ServerPane.class.getResource("/icons/status/active.png").toExternalForm());
         private static final Image closed = new Image(
-            ServerPane.class.getResource("/icons/status/redbull.png").toExternalForm());
+            ServerPane.class.getResource("/icons/status/closed.png").toExternalForm());
 
         private final ImageView imageView = new ImageView();
 

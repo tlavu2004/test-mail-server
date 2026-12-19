@@ -41,10 +41,10 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 import io.github.tlavu2004.testmailserver.network.DaemonEventLoopGroup;
-import io.github.tlavu2004.testmailserver.protocol.POP3Handler;
-import io.github.tlavu2004.testmailserver.protocol.SMTPHandler;
+import io.github.tlavu2004.testmailserver.protocol.pop3.POP3Handler;
+import io.github.tlavu2004.testmailserver.protocol.smtp.SMTPHandler;
 import io.github.tlavu2004.testmailserver.storage.Mailboxes;
-import io.github.tlavu2004.testmailserver.ui.Application;
+import io.github.tlavu2004.testmailserver.ui.application.Application;
 
 /**
  * Mail server.

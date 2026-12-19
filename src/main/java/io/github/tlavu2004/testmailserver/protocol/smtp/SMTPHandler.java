@@ -14,7 +14,7 @@
  * limitations under the License.
  */
 
-package io.github.tlavu2004.testmailserver.protocol;
+package io.github.tlavu2004.testmailserver.protocol.smtp;
 
 import java.io.File;
 import java.io.FileOutputStream;

@@ -14,7 +14,7 @@
  * limitations under the License.
  */
 
-package io.github.tlavu2004.testmailserver.ui;
+package io.github.tlavu2004.testmailserver.ui.application;
 
 import java.util.ResourceBundle;
 
@@ -57,10 +57,10 @@ public class Application extends javafx.application.Application {
 
         final TabPane root = new TabPane(smtpTab, pop3Tab, mailboxesTab);
         final Scene scene = new Scene(root, 960, 600);
-        scene.getStylesheets().add(Application.class.getResource("/styles/stylesheet.css").toExternalForm());
+        scene.getStylesheets().add(Application.class.getResource("/styles/application.css").toExternalForm());
         stage.setScene(scene);
         stage.setTitle(bundle.getString("app.title"));
-        stage.getIcons().add(new Image(Application.class.getResource("/icons/icon.png").toExternalForm()));
+        stage.getIcons().add(new Image(Application.class.getResource("/icons/application/icon.png").toExternalForm()));
         stage.show();
     }
 

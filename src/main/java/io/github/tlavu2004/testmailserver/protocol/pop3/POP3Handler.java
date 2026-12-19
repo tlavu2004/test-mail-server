@@ -14,7 +14,7 @@
  * limitations under the License.
  */
 
-package io.github.tlavu2004.testmailserver.protocol;
+package io.github.tlavu2004.testmailserver.protocol.pop3;
 
 import java.io.File;
 import java.io.Serializable;
