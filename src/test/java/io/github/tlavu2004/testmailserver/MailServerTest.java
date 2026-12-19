@@ -93,7 +93,7 @@ public class MailServerTest {
     }
 
     @AfterAll
-    public static void tearDown() {
+    public static void tearDown() throws Exception {
         MailServer.getInstance().shutdown();
     }
 
