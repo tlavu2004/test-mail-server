@@ -5,10 +5,25 @@ The listeners bind to all interfaces. Use an isolated test environment and synth
 
 ## Build and run
 
-Build with Maven 3.9.11 and JDK 25. Run these commands from the repository root. The ports below are examples.
+Install JDK 25 and set `JAVA_HOME` to its installation directory. Run the wrapper
+from the repository root. It downloads Maven 3.9.16 on first use and checks the
+distribution against the pinned SHA-256 digest. No system Maven installation is required.
+
+On Windows (PowerShell or Command Prompt):
+
+```powershell
+.\mvnw.cmd clean verify
+```
+
+On Linux or macOS:
 
 ```sh
-mvn clean verify
+./mvnw clean verify
+```
+
+Start the console server on any platform using these example ports.
+
+```sh
 java -jar target/test-mail-server-2.0.0-SNAPSHOT.jar -c -s 2225 -p 3335 -m data/mailbox
 ```
 
