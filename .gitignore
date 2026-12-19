@@ -2,3 +2,5 @@
 *.iml
 target
 dependency-reduced-pom.xml
+/.test-mail-server/
+/data/mailbox/
