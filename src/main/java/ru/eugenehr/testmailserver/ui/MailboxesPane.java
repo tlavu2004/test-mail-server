@@ -35,8 +35,8 @@ import javafx.scene.layout.HBox;
 import org.apache.commons.io.FileUtils;
 
 import ru.eugenehr.testmailserver.MailServer;
-import ru.eugenehr.testmailserver.Mailboxes;
 import ru.eugenehr.testmailserver.event.MailboxEvent;
+import ru.eugenehr.testmailserver.storage.Mailboxes;
 
 /**
  * Users mailboxes pane.

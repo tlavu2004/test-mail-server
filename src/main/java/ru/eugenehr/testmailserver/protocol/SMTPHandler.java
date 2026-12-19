@@ -14,7 +14,7 @@
  * limitations under the License.
  */
 
-package ru.eugenehr.testmailserver;
+package ru.eugenehr.testmailserver.protocol;
 
 import java.io.File;
 import java.io.FileOutputStream;
@@ -37,6 +37,7 @@ import io.netty.util.AttributeKey;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
+import ru.eugenehr.testmailserver.MailServer;
 import ru.eugenehr.testmailserver.event.SMTPSessionEvent;
 import ru.eugenehr.testmailserver.event.SMTPSessionLogEvent;
 import ru.eugenehr.testmailserver.event.SessionEvent;

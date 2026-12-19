@@ -14,7 +14,7 @@
  * limitations under the License.
  */
 
-package ru.eugenehr.testmailserver;
+package ru.eugenehr.testmailserver.network;
 
 import java.util.concurrent.ThreadFactory;
 

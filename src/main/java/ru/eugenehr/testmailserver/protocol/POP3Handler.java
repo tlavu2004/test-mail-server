@@ -14,7 +14,7 @@
  * limitations under the License.
  */
 
-package ru.eugenehr.testmailserver;
+package ru.eugenehr.testmailserver.protocol;
 
 import java.io.File;
 import java.io.Serializable;
@@ -36,11 +36,13 @@ import org.apache.commons.io.FileUtils;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
+import ru.eugenehr.testmailserver.MailServer;
 import ru.eugenehr.testmailserver.event.MailboxEvent;
 import ru.eugenehr.testmailserver.event.POP3SessionEvent;
 import ru.eugenehr.testmailserver.event.POP3SessionLogEvent;
 import ru.eugenehr.testmailserver.event.SessionEvent;
 import ru.eugenehr.testmailserver.event.SessionLogEvent.Direction;
+import ru.eugenehr.testmailserver.storage.Mailboxes;
 import ru.eugenehr.testmailserver.ui.UIEventBus;
 
 /**

@@ -17,6 +17,7 @@
 package ru.eugenehr.testmailserver;
 
 import java.io.File;
+import java.net.InetSocketAddress;
 
 import io.netty.bootstrap.ServerBootstrap;
 import io.netty.channel.Channel;
@@ -39,6 +40,10 @@ import org.apache.commons.cli.Options;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
+import ru.eugenehr.testmailserver.network.DaemonEventLoopGroup;
+import ru.eugenehr.testmailserver.protocol.POP3Handler;
+import ru.eugenehr.testmailserver.protocol.SMTPHandler;
+import ru.eugenehr.testmailserver.storage.Mailboxes;
 import ru.eugenehr.testmailserver.ui.Application;
 
 /**
@@ -172,8 +177,9 @@ public class MailServer {
     public Channel startSMTP(int port) throws Exception {
         stopSMTP();
         logger.info("Starting SMTP server on port {}...", port);
-        smtpPort = port;
-        return smtpChannel = startChannel(port, new SMTPHandler());
+        smtpChannel = startChannel(port, new SMTPHandler());
+        smtpPort = ((InetSocketAddress) smtpChannel.localAddress()).getPort();
+        return smtpChannel;
     }
 
     /**
@@ -209,8 +215,9 @@ public class MailServer {
     public Channel startPOP3(int port) throws Exception {
         stopPOP3();
         logger.info("Starting POP3 server on port {}...", port);
-        pop3Port = port;
-        return pop3Channel = startChannel(port, new POP3Handler());
+        pop3Channel = startChannel(port, new POP3Handler());
+        pop3Port = ((InetSocketAddress) pop3Channel.localAddress()).getPort();
+        return pop3Channel;
     }
 
     /**
@@ -218,7 +225,7 @@ public class MailServer {
      */
     public void stopPOP3() {
         if (isPOP3Started()) {
-            logger.info("Stopping SMTP server...");
+            logger.info("Stopping POP3 server...");
             stopChannel(pop3Channel);
             pop3Channel = null;
         }
@@ -265,7 +272,7 @@ public class MailServer {
      * @return server channel
      */
     private Channel startChannel(int port, ChannelInboundHandler handler) throws Exception {
-        final Channel channel = new ServerBootstrap()
+        return new ServerBootstrap()
             .group(bossGroup, workerGroup)
             .channel(NioServerSocketChannel.class)
             .childHandler(new ChannelInitializer<SocketChannel>() {
@@ -289,27 +296,7 @@ public class MailServer {
             .option(ChannelOption.SO_BACKLOG, 128)
             .childOption(ChannelOption.SO_KEEPALIVE, true)
             .bind(port)
+            .sync()
             .channel();
-        syncChannel(channel);
-        return channel;
-    }
-
-    /**
-     * Starts a background thread that syncs the given channel.
-     *
-     * @param channel channel to sync
-     */
-    private void syncChannel(Channel channel) {
-        final Runnable task = () -> {
-            try {
-                channel.closeFuture().sync();
-            } catch (InterruptedException ex) {
-                /* do nothing */
-            }
-        };
-        final Thread thread = new Thread(task);
-        thread.setName("sync-channel-" + channel.id());
-        thread.setDaemon(true);
-        thread.start();
     }
 }
