@@ -15,7 +15,6 @@
  */
 package ru.eugenehr.testmailserver;
 
-import java.io.File;
 import java.util.Properties;
 import javax.mail.Authenticator;
 import javax.mail.BodyPart;
@@ -34,7 +33,11 @@ import javax.mail.internet.MimeMultipart;
 
 import org.junit.AfterClass;
 import org.junit.BeforeClass;
+import org.junit.ClassRule;
 import org.junit.Test;
+import org.junit.rules.TemporaryFolder;
+
+import ru.eugenehr.testmailserver.storage.Mailboxes;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertNotNull;
@@ -65,32 +68,34 @@ public class MailServerTest {
         + "Lorem Ipsum в 60-х годах и, в более недавнее время, программы электронной вёрстки\n"
         + "типа Aldus PageMaker, в шаблонах которых используется Lorem Ipsum.";
 
+    @ClassRule
+    public static final TemporaryFolder MAIL = new TemporaryFolder();
+
     private static Properties props;
 
     @BeforeClass
     public static void setUp() throws Exception {
-        Mailboxes mailboxes = new Mailboxes(new File(System.getProperty("java.io.tmpdir")));
+        Mailboxes mailboxes = new Mailboxes(MAIL.getRoot());
         MailServer.INSTANCE = new MailServer(mailboxes);
         MailServer.INSTANCE.setRedirectToSender(true);
-        MailServer.getInstance().startSMTP(2500);
-        MailServer.getInstance().startPOP3(1100);
+        MailServer.getInstance().startSMTP(0);
+        MailServer.getInstance().startPOP3(0);
 
         props = new Properties();
         props.setProperty("mail.debug", "true");
         props.setProperty("mail.send.protocol", "smtp");
         props.setProperty("mail.smtp.host", "127.0.0.1");
-        props.setProperty("mail.smtp.port", "2500");
+        props.setProperty("mail.smtp.port", String.valueOf(MailServer.getInstance().getSmtpPort()));
         props.setProperty("mail.smtp.auth", "false");
         props.setProperty("mail.store.protocol", "pop3");
         props.setProperty("mail.pop3.host", "127.0.0.1");
-        props.setProperty("mail.pop3.port", "1100");
+        props.setProperty("mail.pop3.port", String.valueOf(MailServer.getInstance().getPop3Port()));
         props.setProperty("mail.pop3.auth", "true");
     }
 
     @AfterClass
     public static void tearDown() throws Exception {
-        MailServer.getInstance().stopSMTP();
-        MailServer.getInstance().stopPOP3();
+        MailServer.getInstance().shutdown();
     }
 
     @Test
