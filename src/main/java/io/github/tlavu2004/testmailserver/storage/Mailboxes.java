@@ -34,8 +34,8 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 import io.github.tlavu2004.testmailserver.MailServer;
-import io.github.tlavu2004.testmailserver.event.mailbox.MailboxEvent.Type;
 import io.github.tlavu2004.testmailserver.event.mailbox.MailboxEvent;
+import io.github.tlavu2004.testmailserver.event.mailbox.MailboxEvent.Type;
 import io.github.tlavu2004.testmailserver.ui.event.UIEventBus;
 
 /**

@@ -39,8 +39,8 @@ import javafx.scene.layout.BorderPane;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.Region;
 
-import io.github.tlavu2004.testmailserver.event.session.SessionLogEvent.Direction;
 import io.github.tlavu2004.testmailserver.event.session.SessionLogEvent;
+import io.github.tlavu2004.testmailserver.event.session.SessionLogEvent.Direction;
 import io.github.tlavu2004.testmailserver.ui.event.UIEventBus;
 
 /**
