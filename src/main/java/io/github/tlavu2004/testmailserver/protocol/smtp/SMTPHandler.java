@@ -151,9 +151,9 @@ public class SMTPHandler extends ChannelInboundHandlerAdapter {
                 return;
             }
         } else {
-            if (message.matches("^(HELO|EHLO).*")) {
+            if (message.matches("(?i)^(HELO|EHLO).*")) {
                 response = "250 OK\r\n";
-            } else if (message.startsWith("MAIL FROM:")) {
+            } else if (message.regionMatches(true, 0, "MAIL FROM:", 0, 10)) {
                 final String from = message.substring(10).trim();
                 if (from.isEmpty()) {
                     response = "550 no sender given\r\n";
@@ -165,7 +165,7 @@ public class SMTPHandler extends ChannelInboundHandlerAdapter {
                     }
                     response = "250 sender " + state.from + " OK\r\n";
                 }
-            } else if (message.startsWith("RCPT TO:")) {
+            } else if (message.regionMatches(true, 0, "RCPT TO:", 0, 8)) {
                 String recipient = message.substring(8).trim();
                 if (recipient.isEmpty()) {
                     response = "550 no recipient given\r\n";
@@ -173,7 +173,7 @@ public class SMTPHandler extends ChannelInboundHandlerAdapter {
                     state.to.add(recipient);
                     response = "250 recipient " + recipient + " OK\r\n";
                 }
-            } else if (message.equals("DATA")) {
+            } else if (message.equalsIgnoreCase("DATA")) {
                 if (state.from == null) {
                     response = "550 no sender given\r\n";
                 } else if (state.to.isEmpty()) {
@@ -182,9 +182,9 @@ public class SMTPHandler extends ChannelInboundHandlerAdapter {
                     state.data = true;
                     response = "354 enter mail, end with line containing only \".\"\r\n";
                 }
-            } else if (message.equals("NOOP")) {
+            } else if (message.equalsIgnoreCase("NOOP")) {
                 response = "250 OK\r\n";
-            } else if (message.equals("QUIT")) {
+            } else if (message.equalsIgnoreCase("QUIT")) {
                 response = "221 Closing connection\r\n";
                 closeConnection = true;
             } else {

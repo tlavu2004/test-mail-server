@@ -122,20 +122,20 @@ public class POP3Handler extends ChannelInboundHandlerAdapter {
 
         String response;
         boolean closeConnection = false;
-        if (message.matches("^(USER|APOP)\\s.+")) {
+        if (message.matches("(?i)^(USER|APOP)\\s.+")) {
             state.mailbox = message.substring(5).split("\\s")[0];
             state.messages = new ArrayList<>(mailboxes.getMessages(state.mailbox));
-            state.deleted = new ArrayList<>();
+            state.deleted.clear();
             response = "+OK\r\n";
-        } else if (message.startsWith("PASS ")) {
+        } else if (message.regionMatches(true, 0, "PASS ", 0, 5)) {
             if (state.mailbox == null) {
                 response = "-ERR No user given\r\n";
             } else {
                 response = "+OK\r\n";
             }
-        } else if (message.equals("CAPA")) {
+        } else if (message.equalsIgnoreCase("CAPA")) {
             response = "+OK\r\nUIDL\r\n.\r\n";
-        } else if (message.equals("STAT")) {
+        } else if (message.equalsIgnoreCase("STAT")) {
             if (state.mailbox == null) {
                 response = "-ERR No user given\r\n";
             } else {
@@ -145,12 +145,12 @@ public class POP3Handler extends ChannelInboundHandlerAdapter {
                     .map(file -> mailboxes.getMessage(state.mailbox, file))
                     .filter(File::exists).mapToLong(File::length).sum() + "\r\n";
             }
-        } else if (message.startsWith("LIST")) {
+        } else if (message.regionMatches(true, 0, "LIST", 0, 4)) {
             if (state.mailbox == null) {
                 response = "-ERR No user given\r\n";
             } else {
                 response = "+OK\r\n";
-                if (message.equals("LIST")) {
+                if (message.equalsIgnoreCase("LIST")) {
                     for (int i = 0; i < state.messages.size(); i++) {
                         final String mail = state.messages.get(i);
                         if (!state.deleted.contains(mail)) {
@@ -178,7 +178,7 @@ public class POP3Handler extends ChannelInboundHandlerAdapter {
                     }
                 }
             }
-        } else if (message.equals("UIDL")) {
+        } else if (message.equalsIgnoreCase("UIDL")) {
             if (state.mailbox == null) {
                 response = "-ERR no user given\r\n";
             } else {
@@ -188,7 +188,7 @@ public class POP3Handler extends ChannelInboundHandlerAdapter {
                 }
                 response += ".\r\n";
             }
-        } else if (message.startsWith("RETR ")) {
+        } else if (message.regionMatches(true, 0, "RETR ", 0, 5)) {
             if (state.mailbox == null) {
                 response = "-ERR no user given\r\n";
             } else {
@@ -217,7 +217,7 @@ public class POP3Handler extends ChannelInboundHandlerAdapter {
                     response = "-ERR Invalid message number\r\n";
                 }
             }
-        } else if (message.startsWith("TOP ")) {
+        } else if (message.regionMatches(true, 0, "TOP ", 0, 4)) {
             if (state.mailbox == null) {
                 response = "-ERR no user given\r\n";
             } else {
@@ -270,7 +270,7 @@ public class POP3Handler extends ChannelInboundHandlerAdapter {
                     response = "-ERR Invalid message number\r\n";
                 }
             }
-        } else if (message.startsWith("DELE ")) {
+        } else if (message.regionMatches(true, 0, "DELE ", 0, 5)) {
             if (state.mailbox == null) {
                 response = "-ERR no user given\r\n";
             } else {
@@ -292,16 +292,16 @@ public class POP3Handler extends ChannelInboundHandlerAdapter {
                     response = "-ERR Invalid message number\r\n";
                 }
             }
-        } else if (message.equals("RSET")) {
+        } else if (message.equalsIgnoreCase("RSET")) {
             if (state.mailbox == null) {
                 response = "-ERR no user given\r\n";
             } else {
                 state.deleted.clear();
                 response = "+OK\r\n";
             }
-        } else if (message.equals("NOOP")) {
+        } else if (message.equalsIgnoreCase("NOOP")) {
             response = "+OK\r\n";
-        } else if (message.equals("QUIT")) {
+        } else if (message.equalsIgnoreCase("QUIT")) {
             response = "+OK\r\n";
             // Remove deleted files
             state.deleted.stream()
@@ -331,6 +331,6 @@ public class POP3Handler extends ChannelInboundHandlerAdapter {
     private static class State implements Serializable {
         private String mailbox;
         private List<String> messages;
-        private List<String> deleted;
+        private final List<String> deleted = new ArrayList<>();
     }
 }
