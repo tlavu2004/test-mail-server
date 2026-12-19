@@ -4,7 +4,7 @@
          xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/xsd/maven-4.0.0.xsd">
     <modelVersion>4.0.0</modelVersion>
 
-    <groupId>ru.eugenehr</groupId>
+    <groupId>io.github.tlavu2004</groupId>
     <artifactId>test-mail-server</artifactId>
     <version>1.1</version>
 
@@ -125,7 +125,7 @@
                             <createDependencyReducedPom>false</createDependencyReducedPom>
                             <transformers>
                                 <transformer implementation="org.apache.maven.plugins.shade.resource.ManifestResourceTransformer">
-                                    <mainClass>ru.eugenehr.testmailserver.MailServer</mainClass>
+                                    <mainClass>io.github.tlavu2004.testmailserver.MailServer</mainClass>
                                 </transformer>
                             </transformers>
                         </configuration>

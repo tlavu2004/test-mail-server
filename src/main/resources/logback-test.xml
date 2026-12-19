@@ -7,7 +7,7 @@
         </encoder>
     </appender>
 
-    <!--<logger name="ru.eugenehr" level="DEBUG"/>-->
+    <!--<logger name="io.github.tlavu2004" level="DEBUG"/>-->
 
     <root level="INFO">
         <appender-ref ref="stdout"/>

@@ -25,7 +25,7 @@ java --module-path /path/to/javafx-sdk/lib --add-modules javafx.controls -jar ta
 - Maven resolves JavaFX at compile time on JDK 17+. The JAR targets Java 8 bytecode.
 - Server startup waits for the socket to bind and reports port conflicts immediately.
 - Tests use temporary mailboxes and dynamically allocated ports.
-- Java callers must update imports for `network.DaemonEventLoopGroup`, `protocol.SMTPHandler`, `protocol.POP3Handler` and `storage.Mailboxes` under `ru.eugenehr.testmailserver`. The CLI flags and main class are unchanged.
+- The Maven group is now io.github.tlavu2004. Java callers must update imports. The main class is io.github.tlavu2004.testmailserver.MailServer. CLI flags are unchanged.
 
 ### Command-line arguments
 
