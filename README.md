@@ -1,11 +1,11 @@
 # test-mail-server
 
-A Java SMTP and POP3 server for local testing, based on [eugenehr/test-mail-server](https://github.com/eugenehr/test-mail-server).
+A Java SMTP and POP3 server for local testing, forked from [Eugene Khrustalev’s test-mail-server](https://github.com/eugenehr/test-mail-server).
 The listeners bind to all interfaces. Use an isolated test environment and synthetic mail.
 
 ## Build and run
 
-Build with Maven 3.9 and JDK 21 or 25. Run from the repository root with the PostalWire ports.
+Build with Maven 3.9 and JDK 21 or 25. Run these commands from the repository root. The ports below are examples.
 
 ```sh
 mvn clean verify
@@ -14,11 +14,34 @@ java -jar target/test-mail-server-1.1.jar -c -s 2225 -p 3335 -m data/mailbox
 
 Connect to SMTP at `127.0.0.1:2225` and POP3 at `127.0.0.1:3335`. Stop with Ctrl+C.
 Console mode requires at least one port and runs without JavaFX.
-For desktop mode, use a Java runtime with JavaFX or point to a compatible JavaFX SDK.
+
+Use uppercase SMTP commands. The current parser rejects lowercase commands such as
+`ehlo`, including those sent by Python’s standard `smtplib` client.
+
+For desktop mode, omit `-c`. The JAR does not bundle JavaFX. Set the module path to
+the JavaFX SDK's `lib` directory (tested with OpenJFX 17.0.12 on Windows).
 
 ```sh
 java --module-path /path/to/javafx-sdk/lib --add-modules javafx.controls -jar target/test-mail-server-1.1.jar
 ```
+
+## Project layout
+
+Java sources live under `src/main/java/io/github/tlavu2004/testmailserver/`.
+
+| Path | Purpose |
+| --- | --- |
+| `MailServer.java` | Command-line entry point and server lifecycle |
+| `network/` | Netty event loop threads |
+| `protocol/smtp/`, `protocol/pop3/` | Protocol handlers |
+| `storage/` | File-backed mailboxes |
+| `event/` | Mailbox, session, SMTP and POP3 events |
+| `ui/application/`, `ui/pane/`, `ui/event/` | JavaFX startup, tabs and UI event delivery |
+
+`src/main/resources/` contains icons, styles and localized properties that mirror
+the UI packages. The packaged application logs to stdout at INFO via `logback.xml`.
+Maven tests use `src/test/resources/logback-test.xml` at WARN. The test configuration
+is excluded from the application JAR.
 
 ## Changes in 1.1
 
@@ -27,7 +50,7 @@ java --module-path /path/to/javafx-sdk/lib --add-modules javafx.controls -jar ta
 - Tests use temporary mailboxes and dynamically allocated ports.
 - The Maven group is now io.github.tlavu2004. Java callers must update imports. The main class is io.github.tlavu2004.testmailserver.MailServer. CLI flags are unchanged.
 
-### Command-line arguments
+## Command-line arguments
 
 Argument                              | Description
 --------------------------------------|------------
@@ -37,7 +60,7 @@ Argument                              | Description
 -p, --pop3-port **&lt;port&gt;**      | Start the POP3 server on the given port
 -m, --mail-dir **&lt;directory&gt;**  | Path to directory to store user's mailboxes and mail messages
 -c, --console                         | Start the application in the console mode. No GUI. Can be used to start the application as a *nix daemon or a Windows Service
-        
+
 
 ### SMTP server tab
 ![SMTP Server](docs/images/smtp-server.png)
@@ -61,6 +84,6 @@ Shows a list of user's mailboxes, messages in mailboxes and message's bodies.
 
 An [Erlang&trade;-based version](https://github.com/eugenehr/testmailsrv) is also available.
 
-### License
+## License
 
-This software is licensed under the [Apache License, Version 2.0](http://www.apache.org/licenses/LICENSE-2.0).
+Original work copyright 2018 Eugene Khrustalev. This fork retains the [Apache License, Version 2.0](LICENSE).
