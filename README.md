@@ -6,8 +6,9 @@ The listeners bind to all interfaces. Use an isolated test environment and synth
 ## Build and run
 
 Install JDK 25 and set `JAVA_HOME` to its installation directory. Run the wrapper
-from the repository root. It downloads Maven 3.9.16 on first use and checks the
-distribution against the pinned SHA-256 digest. No system Maven installation is required.
+from the repository root. The binary wrapper verifies the bundled Wrapper JAR and
+the Maven 3.9.16 ZIP against separate SHA-256 digests. Java extracts the ZIP, so
+you do not need a system Maven installation or an external unzip utility.
 
 On Windows (PowerShell or Command Prompt):
 
