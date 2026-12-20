@@ -1,5 +1,5 @@
 /*
- * Copyright 2018 (c) Eugene Khrustalev
+ * Copyright 2024 (c) Truong Le Anh Vu
  * <p>
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -19,7 +19,7 @@ package io.github.tlavu2004.testmailserver.event.session;
 /**
  * Base class for SMTP/POP3 sessions notifications.
  *
- * @author <a href="mailto:eugene.khrustalev@gmail.com">Eugene Khrustalev</a>
+ * @author <a href="mailto:truongleanhvu20052004@gmail.com">Truong Le Anh Vu</a>
  */
 public abstract class SessionLogEvent {
 
