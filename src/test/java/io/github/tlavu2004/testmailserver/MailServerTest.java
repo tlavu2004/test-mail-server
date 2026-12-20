@@ -15,33 +15,33 @@
  */
 package io.github.tlavu2004.testmailserver;
 
+import java.io.File;
 import java.util.Properties;
-import javax.mail.Authenticator;
-import javax.mail.BodyPart;
-import javax.mail.Flags;
-import javax.mail.Folder;
-import javax.mail.Message;
-import javax.mail.Multipart;
-import javax.mail.PasswordAuthentication;
-import javax.mail.Session;
-import javax.mail.Store;
-import javax.mail.Transport;
-import javax.mail.internet.InternetAddress;
-import javax.mail.internet.MimeBodyPart;
-import javax.mail.internet.MimeMessage;
-import javax.mail.internet.MimeMultipart;
+import jakarta.mail.Authenticator;
+import jakarta.mail.BodyPart;
+import jakarta.mail.Flags;
+import jakarta.mail.Folder;
+import jakarta.mail.Message;
+import jakarta.mail.Multipart;
+import jakarta.mail.PasswordAuthentication;
+import jakarta.mail.Session;
+import jakarta.mail.Store;
+import jakarta.mail.Transport;
+import jakarta.mail.internet.InternetAddress;
+import jakarta.mail.internet.MimeBodyPart;
+import jakarta.mail.internet.MimeMessage;
+import jakarta.mail.internet.MimeMultipart;
 
-import org.junit.AfterClass;
-import org.junit.BeforeClass;
-import org.junit.ClassRule;
-import org.junit.Test;
-import org.junit.rules.TemporaryFolder;
+import org.junit.jupiter.api.AfterAll;
+import org.junit.jupiter.api.BeforeAll;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
 
 import io.github.tlavu2004.testmailserver.storage.Mailboxes;
 
-import static org.junit.Assert.assertEquals;
-import static org.junit.Assert.assertNotNull;
-import static org.junit.Assert.assertTrue;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
  * Unit tests.
@@ -68,21 +68,20 @@ public class MailServerTest {
         + "Lorem Ipsum в 60-х годах и, в более недавнее время, программы электронной вёрстки\n"
         + "типа Aldus PageMaker, в шаблонах которых используется Lorem Ipsum.";
 
-    @ClassRule
-    public static final TemporaryFolder MAIL = new TemporaryFolder();
+    @TempDir
+    static File mailDir;
 
     private static Properties props;
 
-    @BeforeClass
+    @BeforeAll
     public static void setUp() throws Exception {
-        Mailboxes mailboxes = new Mailboxes(MAIL.getRoot());
+        Mailboxes mailboxes = new Mailboxes(mailDir);
         MailServer.INSTANCE = new MailServer(mailboxes);
         MailServer.INSTANCE.setRedirectToSender(true);
         MailServer.getInstance().startSMTP(0);
         MailServer.getInstance().startPOP3(0);
 
         props = new Properties();
-        props.setProperty("mail.debug", "true");
         props.setProperty("mail.send.protocol", "smtp");
         props.setProperty("mail.smtp.host", "127.0.0.1");
         props.setProperty("mail.smtp.port", String.valueOf(MailServer.getInstance().getSmtpPort()));
@@ -93,7 +92,7 @@ public class MailServerTest {
         props.setProperty("mail.pop3.auth", "true");
     }
 
-    @AfterClass
+    @AfterAll
     public static void tearDown() throws Exception {
         MailServer.getInstance().shutdown();
     }
@@ -159,7 +158,7 @@ public class MailServerTest {
         assertTrue(content instanceof Multipart);
         bodyPart = ((Multipart) content).getBodyPart(0);
         assertTrue(bodyPart.getContentType().startsWith("text/plain"));
-        assertEquals(bodyPart.getContent(), "Test message");
+        assertEquals("Test message", bodyPart.getContent());
         inbox.close(true);
     }
 }
