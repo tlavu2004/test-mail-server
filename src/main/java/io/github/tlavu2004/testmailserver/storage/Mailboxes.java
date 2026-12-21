@@ -1,12 +1,12 @@
-/**
- * Copyright 2018 (c) Eugene Khrustalev
- * <p>
+/*
+ * Copyright 2024 (c) Truong Le Anh Vu
+ *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
  * You may obtain a copy of the License at
- * <p>
+ *
  * http://www.apache.org/licenses/LICENSE-2.0
- * <p>
+ *
  * Unless required by applicable law or agreed to in writing, software
  * distributed under the License is distributed on an "AS IS" BASIS,
  * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
@@ -35,12 +35,12 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 import io.github.tlavu2004.testmailserver.event.mailbox.MailboxEvent;
-import io.github.tlavu2004.testmailserver.event.mailbox.MailboxEvent.Type;
+import io.github.tlavu2004.testmailserver.event.mailbox.MailboxEventType;
 
 /**
  * Mailboxes manager.
  *
- * @author <a href="mailto:eugene.khrustalev@gmail.com">Eugene Khrustalev</a>
+ * @author <a href="mailto:truongleanhvu20052004@gmail.com">Truong Le Anh Vu</a>
  */
 public class Mailboxes {
 
@@ -49,10 +49,10 @@ public class Mailboxes {
 
     private final Consumer<? super MailboxEvent> events;
     private volatile boolean redirectToSender;
-    private File root;
+    private final File root;
 
     /**
-     * Creates a mailboxes manager.
+     * Creates a mailbox manager.
      *
      * @param root path to root directory to store user mailboxes
      */
@@ -77,24 +77,19 @@ public class Mailboxes {
         return root;
     }
 
-    public void setRoot(File root) {
-        logger.info("Using '{}' directory to store user mailboxes", root.getAbsolutePath());
-        this.root = root;
-    }
-
     /**
-     * Lookup for all mailboxes that containing mails.
+     * Finds all mailboxes containing messages.
      *
-     * @return the list of mailboxes
+     * @return the set of mailboxes
      */
     public Set<String> getMailboxes() {
-        try {
-            return Files.walk(getRoot().toPath(), 1)
+        try (var paths = Files.walk(getRoot().toPath(), 1)) {
+            return paths
                 .map(Path::toFile)
                 .filter(File::isDirectory)
                 .filter(file -> getRoot().equals(file.getParentFile()))
                 .filter(file -> {
-                    final File[] files = file.listFiles((dir, name) -> name != null && name.endsWith(".msg"));
+                    final File[] files = file.listFiles((_, name) -> name != null && name.endsWith(".msg"));
                     return files != null && files.length > 0;
                 })
                 .map(File::getName)
@@ -108,7 +103,7 @@ public class Mailboxes {
      * Lookup for all messages in the given mailbox.
      *
      * @param mailbox mailbox to lookup
-     * @return the list of mail messages
+     * @return the set of mail messages
      */
     public Set<String> getMessages(String mailbox) {
         final Set<String> mails = new TreeSet<>();
@@ -123,12 +118,12 @@ public class Mailboxes {
     }
 
     /**
-     * Adds a message to the users mailboxes.
+     * Adds a message to the users' mailboxes.
      *
      * @param from    message sender
      * @param to      message recipients
      * @param message the message
-     * @return the list of files in users mailboxes
+     * @return the set of files in users' mailboxes
      */
     public Set<String> addMessage(String from, List<String> to, File message) {
         final String fileName = SDF.format(new Date()) + ".msg";
@@ -146,7 +141,7 @@ public class Mailboxes {
         destinationFiles.forEach(dest -> copyFile(message, dest));
 
         destinations.stream()
-            .map(dest -> new MailboxEvent(dest, fileName, Type.CREATED))
+            .map(dest -> new MailboxEvent(dest, fileName, MailboxEventType.CREATED))
             .forEach(events);
 
         return destinationFiles.stream().map(File::getAbsolutePath).collect(Collectors.toSet());
@@ -182,7 +177,7 @@ public class Mailboxes {
 
     private void copyFile(File source, File dest) {
         try {
-            dest.getParentFile().mkdirs();
+            Files.createDirectories(dest.getParentFile().toPath());
             FileUtils.copyFile(source, dest);
         } catch (IOException ex) {
             logger.error("Could not copy file '{}' to '{}': {}", source, dest, ex.getMessage());

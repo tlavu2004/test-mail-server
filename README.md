@@ -1,6 +1,6 @@
 # test-mail-server
 
-A Java SMTP and POP3 server for local testing, forked from [Eugene Khrustalev’s test-mail-server](https://github.com/eugenehr/test-mail-server).
+A Java SMTP and POP3 server for local testing, maintained by [Truong Le Anh Vu](https://github.com/tlavu2004).
 The listeners bind to all interfaces. Use an isolated test environment and synthetic mail.
 
 ## Build and run
@@ -31,8 +31,9 @@ java -jar target/test-mail-server-2.0.0-SNAPSHOT.jar -c -s 2225 -p 3335 -m data/
 Connect to SMTP at `127.0.0.1:2225` and POP3 at `127.0.0.1:3335`. Stop with Ctrl+C.
 Console mode requires at least one port and runs without JavaFX.
 
-Use uppercase SMTP commands. The current parser rejects lowercase commands such as
-`ehlo`, including those sent by Python’s standard `smtplib` client.
+SMTP and POP3 commands accept mixed case. To check interoperability with Python
+3 after building, run \`python src/test/python/test_protocol.py\`. The test starts
+the packaged server on temporary ports and uses an isolated mailbox directory.
 
 For desktop mode, omit `-c`. The JAR does not bundle JavaFX. Set the module path to
 the JavaFX SDK's `lib` directory (tested with OpenJFX 25.0.5 on Windows).
@@ -96,11 +97,6 @@ Shows a list of POP3 transactions and its details.
 
 Shows a list of user's mailboxes, messages in mailboxes and message's bodies.
 
-
-### Erlang version
-
-An [Erlang&trade;-based version](https://github.com/eugenehr/testmailsrv) is also available.
-
 ## License
 
-Original work copyright 2018 Eugene Khrustalev. This fork retains the [Apache License, Version 2.0](LICENSE).
+[Original work](https://github.com/eugenehr/test-mail-server) copyright 2018–2020 Eugene Khrustalev. Fork modifications copyright 2024 Truong Le Anh Vu. This fork retains the [Apache License, Version 2.0](LICENSE).

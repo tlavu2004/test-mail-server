@@ -1,12 +1,12 @@
-/**
- * Copyright 2018 (c) Eugene Khrustalev
- * <p>
+/*
+ * Copyright 2024 (c) Truong Le Anh Vu
+ *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
  * You may obtain a copy of the License at
- * <p>
+ *
  * http://www.apache.org/licenses/LICENSE-2.0
- * <p>
+ *
  * Unless required by applicable law or agreed to in writing, software
  * distributed under the License is distributed on an "AS IS" BASIS,
  * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
@@ -51,7 +51,7 @@ import io.github.tlavu2004.testmailserver.ui.event.UIEventBus;
 /**
  * Mail server.
  *
- * @author <a href="mailto:eugene.khrustalev@gmail.com">Eugene Khrustalev</a>
+ * @author <a href="mailto:truongleanhvu20052004@gmail.com">Truong Le Anh Vu</a>
  */
 public class MailServer {
 
@@ -96,17 +96,7 @@ public class MailServer {
         return INSTANCE;
     }
 
-    /**
-     * Application entry-point.
-     *
-     * @param args command line arguments
-     * @throws Exception if any
-     */
-    public static void main(String[] args) throws Exception {
-        File mailboxesDir = new File(
-            System.getProperty("user.dir", System.getProperty("user.home")), ".test-mail-server");
-
-        // Parse command line arguments
+    private static Options createOptions(File mailboxesDir) {
         final Options options = new Options();
         options.addOption("h", "help", false, "This help");
         options.addOption("s", "smtp-port", true,
@@ -118,6 +108,21 @@ public class MailServer {
         options.addOption("c", "console", false, "Start application in console mode with no GUI");
         options.addOption("m", "mail-dir", true,
             "Directory to store mailboxes. Default is " + mailboxesDir.getPath());
+        return options;
+    }
+
+    /**
+     * Application entry-point.
+     *
+     * @param args command line arguments
+     * @throws Exception if any
+     */
+    public static void main(String[] args) throws Exception {
+        File mailboxesDir = new File(
+            System.getProperty("user.dir", System.getProperty("user.home")), ".test-mail-server");
+
+        // Parse command line arguments
+        final Options options = createOptions(mailboxesDir);
 
         final CommandLine cmdLine;
         try {
@@ -143,12 +148,12 @@ public class MailServer {
         final MailServer server = new MailServer(mailboxesDir, events);
         server.setRedirectToSender(cmdLine.hasOption("sr"));
 
-        int port = Integer.valueOf(cmdLine.getOptionValue("s", "0"));
+        int port = Integer.parseInt(cmdLine.getOptionValue("s", "0"));
         if (port > 0) {
             server.startSMTP(port);
         }
 
-        port = Integer.valueOf(cmdLine.getOptionValue("p", "0"));
+        port = Integer.parseInt(cmdLine.getOptionValue("p", "0"));
         if (port > 0) {
             server.startPOP3(port);
         }
@@ -190,12 +195,11 @@ public class MailServer {
      * @param port port to listen to
      * @throws Exception if any
      */
-    public Channel startSMTP(int port) throws Exception {
+    public void startSMTP(int port) throws Exception {
         stopSMTP();
         logger.info("Starting SMTP server on port {}...", port);
         smtpChannel = startChannel(port, new SMTPHandler(mailboxes, events));
         smtpPort = ((InetSocketAddress) smtpChannel.localAddress()).getPort();
-        return smtpChannel;
     }
 
     /**
@@ -228,12 +232,11 @@ public class MailServer {
      * @param port port to listen to
      * @throws Exception if any
      */
-    public Channel startPOP3(int port) throws Exception {
+    public void startPOP3(int port) throws Exception {
         stopPOP3();
         logger.info("Starting POP3 server on port {}...", port);
         pop3Channel = startChannel(port, new POP3Handler(mailboxes, events));
         pop3Port = ((InetSocketAddress) pop3Channel.localAddress()).getPort();
-        return pop3Channel;
     }
 
     /**
@@ -293,17 +296,17 @@ public class MailServer {
             .channel(NioServerSocketChannel.class)
             .childHandler(new ChannelInitializer<SocketChannel>() {
                 @Override
-                protected void initChannel(SocketChannel channel) throws Exception {
+                protected void initChannel(SocketChannel channel) {
                     // Keep alive timeout
                     channel.pipeline().addLast("keepAliveHandler",
                         new IdleStateHandler(60, 30, 0));
-                    // Line delimeter based decoder
+                    // Decode delimiter-separated lines
                     channel.pipeline().addLast("frameDecoder",
                         new DelimiterBasedFrameDecoder(16384, Delimiters.lineDelimiter()));
                     // String decoder
                     channel.pipeline().addLast("stringDecoder",
                         new StringDecoder(CharsetUtil.US_ASCII));
-                    // Line delimeter based decoder
+                    // Encode outgoing strings
                     channel.pipeline().addLast("stringEncoder", new StringEncoder(CharsetUtil.US_ASCII));
                     // Protocol handler
                     channel.pipeline().addLast(handler);

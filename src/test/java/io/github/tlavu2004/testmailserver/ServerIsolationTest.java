@@ -30,8 +30,8 @@ class ServerIsolationTest {
             second.getMailboxes().addMessage("sender@example.com", recipients, message);
             assertEquals(1, firstEvents.size());
             assertEquals(1, secondEvents.size());
-            assertEquals("sender@example.com", ((MailboxEvent) firstEvents.element()).mailbox);
-            assertEquals("recipient@example.com", ((MailboxEvent) secondEvents.element()).mailbox);
+            assertEquals("sender@example.com", ((MailboxEvent) firstEvents.element()).mailbox());
+            assertEquals("recipient@example.com", ((MailboxEvent) secondEvents.element()).mailbox());
         } finally {
             first.shutdown();
             second.shutdown();
