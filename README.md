@@ -7,6 +7,8 @@ Architecture guide · [English](docs/architecture/architecture.md) · [Tiếng V
 
 Possible future improvements · [English](docs/roadmap/server.md) · [Tiếng Việt](docs/roadmap/server.vi.md)
 
+[Desktop languages](docs/i18n/languages.md)
+
 ## Build and run
 
 Install JDK 25 and set `JAVA_HOME` to its installation directory. Run the wrapper
