@@ -26,6 +26,7 @@ import io.github.tlavu2004.testmailserver.MailServer;
 import io.github.tlavu2004.testmailserver.event.session.SessionEvent;
 import io.github.tlavu2004.testmailserver.event.smtp.SMTPSessionEvent;
 import io.github.tlavu2004.testmailserver.event.smtp.SMTPSessionLogEvent;
+import io.github.tlavu2004.testmailserver.ui.I18n;
 
 /**
  * SMTP server pane.
@@ -38,16 +39,17 @@ public final class SMTPPane extends ServerPane {
      * Creates an SMTP server pane.
      */
     public SMTPPane() {
+        super(I18n.get("smtp.title"), I18n.get("smtp.port.tooltip"));
         startedProperty.setValue(MailServer.getInstance().isSMTPStarted());
         portField.setText(Integer.toString(MailServer.getInstance().getSmtpPort()));
 
         CheckBox redirectToSender = new CheckBox();
-        redirectToSender.setTooltip(new Tooltip(getString("redirectToSender.tooltip")));
+        redirectToSender.setTooltip(new Tooltip(I18n.get("smtp.redirect.tooltip")));
         redirectToSender.setSelected(MailServer.getInstance().isRedirectToSender());
         redirectToSender.selectedProperty().addListener((_, _, newValue) ->
             MailServer.getInstance().setRedirectToSender(newValue));
 
-        Label redirectToSenderTitle = new Label(getString("redirectToSender.title"));
+        Label redirectToSenderTitle = new Label(I18n.get("smtp.redirect.title"));
         redirectToSenderTitle.setLabelFor(redirectToSender);
         redirectToSenderTitle.setMinWidth(Region.USE_PREF_SIZE);
         redirectToSenderTitle.setTooltip(redirectToSender.getTooltip());

@@ -17,7 +17,6 @@
 package io.github.tlavu2004.testmailserver.ui.application;
 
 import java.util.Objects;
-import java.util.ResourceBundle;
 
 import javafx.scene.Scene;
 import javafx.scene.control.Tab;
@@ -26,6 +25,7 @@ import javafx.scene.image.Image;
 import javafx.stage.Stage;
 
 import io.github.tlavu2004.testmailserver.MailServer;
+import io.github.tlavu2004.testmailserver.ui.I18n;
 import io.github.tlavu2004.testmailserver.ui.event.UIEventBus;
 import io.github.tlavu2004.testmailserver.ui.pane.MailboxesPane;
 import io.github.tlavu2004.testmailserver.ui.pane.POP3Pane;
@@ -38,8 +38,6 @@ import io.github.tlavu2004.testmailserver.ui.pane.SMTPPane;
  */
 public class Application extends javafx.application.Application {
 
-    private final ResourceBundle bundle = ResourceBundle.getBundle(Application.class.getName());
-
     private static String resourceUrl(String path) {
         return Objects.requireNonNull(Application.class.getResource(path), path).toExternalForm();
     }
@@ -49,22 +47,22 @@ public class Application extends javafx.application.Application {
         UIEventBus.setEnabled(true);
 
         final SMTPPane smtpPane = new SMTPPane();
-        final Tab smtpTab = new Tab(bundle.getString("smtp.title"), smtpPane);
+        final Tab smtpTab = new Tab(I18n.get("smtp.tab"), smtpPane);
         smtpTab.setClosable(false);
 
         final POP3Pane pop3Pane = new POP3Pane();
-        final Tab pop3Tab = new Tab(bundle.getString("pop3.title"), pop3Pane);
+        final Tab pop3Tab = new Tab(I18n.get("pop3.tab"), pop3Pane);
         pop3Tab.setClosable(false);
 
         final MailboxesPane mailboxesPane = new MailboxesPane();
-        final Tab mailboxesTab = new Tab(bundle.getString("mailboxes.title"), mailboxesPane);
+        final Tab mailboxesTab = new Tab(I18n.get("mailboxes.title"), mailboxesPane);
         mailboxesTab.setClosable(false);
 
         final TabPane root = new TabPane(smtpTab, pop3Tab, mailboxesTab);
         final Scene scene = new Scene(root, 960, 600);
         scene.getStylesheets().add(resourceUrl("/styles/application.css"));
         stage.setScene(scene);
-        stage.setTitle(bundle.getString("app.title"));
+        stage.setTitle(I18n.get("app.title"));
         stage.getIcons().add(new Image(resourceUrl("/icons/application/icon.png")));
         stage.show();
     }

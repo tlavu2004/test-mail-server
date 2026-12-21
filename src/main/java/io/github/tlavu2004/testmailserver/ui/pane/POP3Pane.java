@@ -22,6 +22,7 @@ import io.github.tlavu2004.testmailserver.MailServer;
 import io.github.tlavu2004.testmailserver.event.pop3.POP3SessionEvent;
 import io.github.tlavu2004.testmailserver.event.pop3.POP3SessionLogEvent;
 import io.github.tlavu2004.testmailserver.event.session.SessionEvent;
+import io.github.tlavu2004.testmailserver.ui.I18n;
 
 /**
  * POP3 server pane.
@@ -34,6 +35,7 @@ public final class POP3Pane extends ServerPane {
      * Creates a POP3 server pane.
      */
     public POP3Pane() {
+        super(I18n.get("pop3.title"), I18n.get("pop3.port.tooltip"));
         startedProperty.setValue(MailServer.getInstance().isPOP3Started());
         portField.setText(Integer.toString(MailServer.getInstance().getPop3Port()));
     }
