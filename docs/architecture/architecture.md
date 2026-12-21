@@ -4,6 +4,43 @@
 
 Follow a message from An to Bình. SMTP accepts it, `Mailboxes` selects a destination, POP3 lists it for retrieval and JavaFX displays events. PR #6 changes how these components cooperate and when a reader can see a message.
 
+## Architecture before and after PR #6
+
+Follow the arrows as calls or data transfers. Previously, `MailServer` created handlers that looked up the global server to find storage. Storage called back into the server to choose recipients. Replacing one instance in a test could therefore affect an active connection.
+
+```mermaid
+flowchart LR
+    S[MailServer.INSTANCE] --> SMTP[SMTPHandler]
+    S --> POP[POP3Handler]
+    SMTP -->|getInstance| S
+    POP -->|getInstance| S
+    S --> M[Mailboxes]
+    M -->|isRedirectToSender| S
+    SMTP --> U[UIEventBus]
+    POP --> U
+    M --> U
+    U --> FX[JavaFX]
+```
+
+After the change, trace two paths. Message data goes to storage. Notifications go to a function selected at startup. The three destinations on the right are alternatives for different environments.
+
+```mermaid
+flowchart LR
+    B[MailServer.main / test] --> S[MailServer]
+    S --> A[SMTPHandler]
+    S --> P[POP3Handler]
+    A -->|addMessage| M[Mailboxes]
+    P -->|getMessages / getMessage| M
+    A --> E[Consumer of ServerEvent]
+    P --> E
+    M --> E
+    E -->|Desktop| U[UIEventBus] --> FX[JavaFX]
+    E -->|Console| N[No-op]
+    E -->|Test| Q[ConcurrentLinkedQueue]
+```
+
+The excerpts below omit unrelated code. Lines marked `-` show the base revision and `+` shows the current implementation. The last section links to the full sources.
+
 ## 1. Who selects the store?
 
 **Before.** SMTP and POP3 handlers looked up `MailServer.getInstance()`. Their constructors gave no hint about which directory they would use. Tests had to change a JVM-wide variable.
@@ -12,6 +49,56 @@ Follow a message from An to Bình. SMTP accepts it, `Mailboxes` selects a destin
 
 Suppose server A uses `a/` and server B uses `b/`. Even if both have a user named Bình, B's POP3 handler only looks in `b/`. Servers configured with the same directory will still share files.
 
+```diff
+- new SMTPHandler();
+- new POP3Handler();
++ new SMTPHandler(mailboxes, events);
++ new POP3Handler(mailboxes, events);
+
+- MailServer.getInstance().getMailboxes().addMessage(state.from, state.to, state.file);
++ mailboxes.addMessage(state.from, state.to, state.file);
+```
+
+
+
+```java
+private final Mailboxes mailboxes;
+private final Consumer<ServerEvent> events;
+
+public SMTPHandler(Mailboxes mailboxes, Consumer<ServerEvent> events) {
+    this.mailboxes = mailboxes;
+    this.events = events;
+}
+```
+
+The `final` references stay fixed for the handler’s lifetime. The store itself still changes as mail arrives. The constructor documents the two required collaborators without a DI framework. Changing console startup can leave SMTP and POP3 command processing untouched.
+
+### Server lifetime in a test
+
+```diff
+- MailServer.INSTANCE = new MailServer(mailboxes);
+- MailServer.getInstance().startSMTP(0);
++ server = new MailServer(mailboxes);
++ server.startSMTP(0);
+```
+
+
+
+```java
+var events = new ConcurrentLinkedQueue<ServerEvent>();
+var server = new MailServer(new File("data/server-a"), events::add);
+try {
+    server.startSMTP(0);
+    server.startPOP3(0);
+    int smtpPort = server.getSmtpPort();
+    int pop3Port = server.getPop3Port();
+} finally {
+    server.shutdown();
+}
+```
+
+Port `0` lets the OS choose an available port. Pass the actual ports to the client under test, such as PostalWire. The `finally` block releases resources even on assertion failure. `MailServerTest` retains a static field scoped to its test class without mutating application-wide state. The console waits on `closeFuture()` and registers `server::shutdown` for its own instance. Only desktop startup assigns `INSTANCE`.
+
 ## 2. Who chooses the recipient?
 
 **Before.** Storage called back into the global server to read `redirectToSender`. A change in one test could affect another.
@@ -19,6 +106,25 @@ Suppose server A uses `a/` and server B uses `b/`. Even if both have a user name
 **After.** `Mailboxes` owns a `volatile` flag. The getter and setter on `MailServer` delegate to its store. A change from the GUI becomes visible to the SMTP worker on its next read. `addMessage` makes the routing decision when selecting destinations. Later changes do not move stored mail.
 
 With independent stores, A can redirect the message back to An while B delivers it to Bình as addressed.
+
+```diff
+- if (MailServer.getInstance().isRedirectToSender()) {
++ if (redirectToSender) {
+```
+
+
+
+```java
+// Mailboxes
+private volatile boolean redirectToSender;
+
+// MailServer
+public void setRedirectToSender(boolean redirectToSender) {
+    mailboxes.setRedirectToSender(redirectToSender);
+}
+```
+
+This is delegation. GUI code keeps calling the existing setter while the store chooses destinations. `volatile` provides visibility across threads without locking the entire delivery. Two servers sharing one `Mailboxes` object also share the flag. Two stores pointing at one directory have separate flags but share files.
 
 ## 3. Why can the console ignore JavaFX?
 
@@ -32,11 +138,70 @@ With independent stores, A can redirect the message back to An while B delivers 
 
 Listeners run synchronously on the calling thread, typically a Netty worker. Slow listener operations can delay network processing.
 
+```diff
+- UIEventBus.post(new POP3SessionEvent(channelId, SessionEvent.Type.CLOSED));
++ events.accept(new POP3SessionEvent(channelId, SessionEvent.Type.CLOSED));
+
+- public static void post(final Object event)
++ public static void post(final ServerEvent event)
+```
+
+
+
+```java
+final Consumer<ServerEvent> events =
+    cmdLine.hasOption("c") ? event -> { } : UIEventBus::post;
+```
+
+`UIEventBus::post` abbreviates `event -> UIEventBus.post(event)`. When the UI is enabled, `Platform.runLater` schedules Guava EventBus dispatch on the JavaFX thread. A custom listener executes on the calling thread and may receive concurrent calls. A `ConcurrentLinkedQueue` works well for collecting test events. A slow query inside the callback occupies the worker.
+
+### Checking event types at compile time
+
+```mermaid
+classDiagram
+    class ServerEvent {
+        <<interface>>
+    }
+    ServerEvent <|.. MailboxEvent
+    ServerEvent <|.. SessionEvent
+    ServerEvent <|.. SessionLogEvent
+    SessionEvent <|-- SMTPSessionEvent
+    SessionEvent <|-- POP3SessionEvent
+    SessionLogEvent <|-- SMTPSessionLogEvent
+    SessionLogEvent <|-- POP3SessionLogEvent
+```
+
+Dashed arrows indicate `implements` and solid arrows indicate `extends`. `ServerEvent` is an empty marker interface implemented by the `MailboxEvent` record and two abstract classes. Session events report open and close transitions. Session log events carry the direction and text of an exchange.
+
+```java
+Consumer<ServerEvent> events = queue::add;
+events.accept(new MailboxEvent("reader", "a.msg", MailboxEventType.CREATED));
+// events.accept("Hello");  // String does not implement ServerEvent
+```
+
+Uncomment the last line to trigger a compiler error. Storage accepts `Consumer<? super MailboxEvent>` because both a mailbox listener and a general server listener can consume a mailbox event. The reverse is unsafe because a mailbox-only listener cannot handle SMTP logs.
+
 ## 4. Two deliveries in one millisecond
 
 **Before.** A shared `SimpleDateFormat` was unsafe under concurrent use. Timestamp-only names could give two messages for Bình the same path.
 
 **After.** An immutable `DateTimeFormatter` supplies the timestamp. A UUID distinguishes deliveries using `yyyyMMddHHmmssSSS-<uuid>.msg`. POP3 still reads older `.msg` files. Sorting by name groups messages by timestamp but cannot guarantee arrival order within a millisecond.
+
+```diff
+- private static final SimpleDateFormat SDF = new SimpleDateFormat("yyyyMMddHHmmssSSS");
+- final String fileName = SDF.format(new Date()) + ".msg";
++ private static final DateTimeFormatter TIMESTAMP = DateTimeFormatter.ofPattern("yyyyMMddHHmmssSSS");
++ final String fileName = TIMESTAMP.format(LocalDateTime.now()) + "-" + UUID.randomUUID() + ".msg";
+```
+
+There are two independent problems. `static final` fixes the reference. `SimpleDateFormat` still mutates its internal state while formatting. Workers can share `DateTimeFormatter` without locking. Even with perfect formatting the clock can return the same millisecond twice. The UUID addresses this second problem.
+
+```text
+A  20261221170402123.msg  →  20261221170402123-550e8400-….msg
+B  20261221170402123.msg  →  20261221170402123-83ac4412-….msg
+```
+
+UUIDs are abbreviated here. `addMessage` generates one name per delivery. Copies for different recipients can share that name because they live in separate directories.
 
 ## 5. When can POP3 see a message?
 
@@ -54,6 +219,44 @@ POP3 takes a snapshot of filenames on `USER` or `APOP`. A session that took its 
 
 If writing or renaming fails, the store attempts to delete the temporary file and reports the failure. Filesystems without `ATOMIC_MOVE` support get no direct-copy fallback. Atomicity applies to each file separately. If the second copy fails, the first may remain visible without a notification. An atomic rename does not guarantee durability after power loss. An abrupt process exit may leave a `.tmp` file invisible to POP3.
 
+### Why are there two temporary files?
+
+SMTP collects network data in `state.file` until a line containing only a dot arrives. `state.close()` closes the source. Copying a complete source into each mailbox still takes time, so each destination gets its own staging file.
+
+```diff
+- FileUtils.copyFile(source, dest);
++ Path pending = Files.createTempFile(directory, ".delivery-", ".tmp");
++ copyContents(source.toPath(), pending);
++ if (Files.exists(target, LinkOption.NOFOLLOW_LINKS)) {
++     throw new FileAlreadyExistsException(target.toString());
++ }
++ Files.move(pending, target, StandardCopyOption.ATOMIC_MOVE);
+```
+
+```mermaid
+sequenceDiagram
+    participant S as SMTPHandler
+    participant M as Mailboxes
+    participant D as Disk
+    participant P as POP3Handler
+    S->>S: state.close()
+    S->>M: addMessage
+    M->>D: .tmp
+    P->>M: USER / getMessages
+    M-->>P: []
+    M->>D: close + ATOMIC_MOVE
+    P->>M: USER / getMessages
+    M-->>P: [message.msg]
+    M-->>S: paths
+    S->>S: 250
+```
+
+The diagram shows one possible interleaving. POP3 may see the message after rename even before the SMTP `250` reply. `copyContents` closes its output via try-with-resources before rename. On failure, `deleteIfExists` attempts cleanup. If cleanup also throws an `IOException`, `addSuppressed` preserves it alongside the original failure.
+
+**Overwrite protection.** The existence check and rename are separate operations. Another process could create the target in between. The outcome of `ATOMIC_MOVE` with an existing target depends on the filesystem. UUIDs make collisions highly unlikely. This code cannot guarantee exclusive creation if several programs write the same name.
+
+**Deletion path.** `DELE` marks a message within the session. `QUIT` attempts deletion and the handler emits `DELETED` only on success. The PR changes notification routing while preserving deletion timing.
+
 ## 6. How to verify the behavior
 
 **Before.** Sequential send-and-read tests missed the window while a copy was in progress. **After.** Run `./mvnw verify` or `.\mvnw.cmd verify` on Windows with JDK 25 and follow these tests.
@@ -65,5 +268,43 @@ If writing or renaming fails, the store attempts to delete the temporary file an
 | `AtomicDeliveryTest` | Pause after the headers, query a real POP3 server, resume and sign in again. A second test forces a copy failure and checks for leftover files and notifications. |
 
 The main benefits are maintainability, test isolation and complete reads. Disk I/O remains synchronous and each copy adds a rename. These tests check correctness and provide no throughput or latency measurements.
+
+### Interpreting the tests
+
+```mermaid
+flowchart LR
+    A[16 SMTP clients] --> B[DATA]
+    B --> C[CyclicBarrier]
+    C --> D[16 final dots]
+    D --> E[1 mailbox]
+    E --> F[16 filenames]
+    E --> G[16 CREATED events]
+    E --> H[16 bodies]
+```
+
+Virtual threads run the test clients. The `CyclicBarrier` waits for all 16 clients before releasing their final dots. This encourages overlapping writes without forcing identical timestamps. The test compares filenames from events against files on disk and checks message contents. Counting files alone could miss a duplicated body.
+
+`AtomicDeliveryTest` overrides only `copyContents` to control progress. Two `CountDownLatch` instances signal that the headers are on disk and permit writing to resume. This avoids guessing timing with `sleep`. POP3 uses a real socket while the sender calls storage directly. The failure test simulates a write error and leaves unsupported atomic moves untested.
+
+Recorded PR #6 results on Windows with JDK 25 and JavaFX 25.
+
+| Check | Result |
+| --- | --- |
+| Maven `clean verify` | 8/8 JUnit passed. One integration, three SMTP cleanup, one isolation, one concurrent delivery and two atomic delivery tests |
+| Python `smtplib` and `poplib` | Passed against the console JAR |
+| Local JavaFX smoke test | Delivery, retrieval, session logs, mailbox refresh and stopping both services passed |
+| Separate 32-client run | One mailbox, 11 timestamps, 32 distinct UIDLs and 32/32 correct bodies |
+
+The last two checks ran separately from Maven. Just 11 timestamps for 32 messages illustrate why time alone is insufficient as an identifier. A single run cannot predict capacity, CPU use, memory or latency. CLI options remain unchanged. Java clients constructing handlers directly or passing `Object` to `UIEventBus.post` need to adapt.
+
+## 7. Source reading order and study questions
+
+1. [ServerEvent.java](../../src/main/java/io/github/tlavu2004/testmailserver/event/ServerEvent.java), [SessionEvent.java](../../src/main/java/io/github/tlavu2004/testmailserver/event/session/SessionEvent.java), [SessionLogEvent.java](../../src/main/java/io/github/tlavu2004/testmailserver/event/session/SessionLogEvent.java), [MailboxEvent.java](../../src/main/java/io/github/tlavu2004/testmailserver/event/mailbox/MailboxEvent.java) — Which types can the listener receive?
+2. [Mailboxes.java](../../src/main/java/io/github/tlavu2004/testmailserver/storage/Mailboxes.java) — Locate routing, naming, renaming and notification. What happens if the second copy fails?
+3. [MailServer.java](../../src/main/java/io/github/tlavu2004/testmailserver/MailServer.java) — Compare the public constructors. Which forwards events from both handlers and storage?
+4. [SMTPHandler.java](../../src/main/java/io/github/tlavu2004/testmailserver/protocol/smtp/SMTPHandler.java), [POP3Handler.java](../../src/main/java/io/github/tlavu2004/testmailserver/protocol/pop3/POP3Handler.java) — Trace the final DATA dot, then USER, RETR, DELE and QUIT.
+5. [UIEventBus.java](../../src/main/java/io/github/tlavu2004/testmailserver/ui/event/UIEventBus.java) — Locate the thread handoff before GUI updates.
+6. [MailServerTest.java](../../src/test/java/io/github/tlavu2004/testmailserver/MailServerTest.java), [ServerIsolationTest.java](../../src/test/java/io/github/tlavu2004/testmailserver/ServerIsolationTest.java) — Distinguish connection lifetime from per-store configuration.
+7. [ConcurrentDeliveryTest.java](../../src/test/java/io/github/tlavu2004/testmailserver/ConcurrentDeliveryTest.java), [AtomicDeliveryTest.java](../../src/test/java/io/github/tlavu2004/testmailserver/storage/AtomicDeliveryTest.java) — Which test covers competing writers and which covers a reader during a write?
 
 [Đọc bằng tiếng Việt](architecture.vi.md)
