@@ -35,7 +35,7 @@ import org.slf4j.LoggerFactory;
 
 import io.github.tlavu2004.testmailserver.MailServer;
 import io.github.tlavu2004.testmailserver.event.mailbox.MailboxEvent;
-import io.github.tlavu2004.testmailserver.event.mailbox.MailboxEvent.Type;
+import io.github.tlavu2004.testmailserver.event.mailbox.MailboxEventType;
 import io.github.tlavu2004.testmailserver.ui.event.UIEventBus;
 
 /**
@@ -48,10 +48,10 @@ public class Mailboxes {
     private static final Logger logger = LoggerFactory.getLogger(Mailboxes.class);
     private static final SimpleDateFormat SDF = new SimpleDateFormat("yyyyMMddHHmmssSSS");
 
-    private File root;
+    private final File root;
 
     /**
-     * Creates a mailboxes manager.
+     * Creates a mailbox manager.
      *
      * @param root path to root directory to store user mailboxes
      */
@@ -63,15 +63,10 @@ public class Mailboxes {
         return root;
     }
 
-    public void setRoot(File root) {
-        logger.info("Using '{}' directory to store user mailboxes", root.getAbsolutePath());
-        this.root = root;
-    }
-
     /**
-     * Lookup for all mailboxes that containing mails.
+     * Finds all mailboxes containing messages.
      *
-     * @return the list of mailboxes
+     * @return the set of mailboxes
      */
     public Set<String> getMailboxes() {
         try (var paths = Files.walk(getRoot().toPath(), 1)) {
@@ -80,7 +75,7 @@ public class Mailboxes {
                 .filter(File::isDirectory)
                 .filter(file -> getRoot().equals(file.getParentFile()))
                 .filter(file -> {
-                    final File[] files = file.listFiles((dir, name) -> name != null && name.endsWith(".msg"));
+                    final File[] files = file.listFiles((_, name) -> name != null && name.endsWith(".msg"));
                     return files != null && files.length > 0;
                 })
                 .map(File::getName)
@@ -94,7 +89,7 @@ public class Mailboxes {
      * Lookup for all messages in the given mailbox.
      *
      * @param mailbox mailbox to lookup
-     * @return the list of mail messages
+     * @return the set of mail messages
      */
     public Set<String> getMessages(String mailbox) {
         final Set<String> mails = new TreeSet<>();
@@ -109,12 +104,12 @@ public class Mailboxes {
     }
 
     /**
-     * Adds a message to the users mailboxes.
+     * Adds a message to the users' mailboxes.
      *
      * @param from    message sender
      * @param to      message recipients
      * @param message the message
-     * @return the list of files in users mailboxes
+     * @return the set of files in users' mailboxes
      */
     public Set<String> addMessage(String from, List<String> to, File message) {
         final String fileName = SDF.format(new Date()) + ".msg";
@@ -133,7 +128,7 @@ public class Mailboxes {
 
         // Notify UI
         destinations.stream()
-            .map(dest -> new MailboxEvent(dest, fileName, Type.CREATED))
+            .map(dest -> new MailboxEvent(dest, fileName, MailboxEventType.CREATED))
             .forEach(UIEventBus::post);
 
         return destinationFiles.stream().map(File::getAbsolutePath).collect(Collectors.toSet());
@@ -169,7 +164,7 @@ public class Mailboxes {
 
     private void copyFile(File source, File dest) {
         try {
-            dest.getParentFile().mkdirs();
+            Files.createDirectories(dest.getParentFile().toPath());
             FileUtils.copyFile(source, dest);
         } catch (IOException ex) {
             logger.error("Could not copy file '{}' to '{}': {}", source, dest, ex.getMessage());
