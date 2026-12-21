@@ -38,6 +38,7 @@ import org.apache.commons.io.FileUtils;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
+import io.github.tlavu2004.testmailserver.event.EventListeners;
 import io.github.tlavu2004.testmailserver.event.mailbox.MailboxEvent;
 import io.github.tlavu2004.testmailserver.event.mailbox.MailboxEventType;
 
@@ -64,7 +65,7 @@ public class Mailboxes {
     }
 
     public Mailboxes(File root, Consumer<? super MailboxEvent> events) {
-        this.events = events;
+        this.events = EventListeners.isolate(events);
         this.root = root;
     }
 

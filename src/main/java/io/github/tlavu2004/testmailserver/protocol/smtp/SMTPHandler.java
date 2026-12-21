@@ -40,6 +40,7 @@ import io.netty.util.AttributeKey;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
+import io.github.tlavu2004.testmailserver.event.EventListeners;
 import io.github.tlavu2004.testmailserver.event.ServerEvent;
 import io.github.tlavu2004.testmailserver.event.session.SessionEvent;
 import io.github.tlavu2004.testmailserver.event.session.SessionLogEvent.Direction;
@@ -69,7 +70,7 @@ public class SMTPHandler extends ChannelInboundHandlerAdapter {
     public SMTPHandler(Mailboxes mailboxes, Consumer<ServerEvent> events, BooleanSupplier redirectToSender) {
         this.redirectToSender = redirectToSender;
         this.mailboxes = mailboxes;
-        this.events = events;
+        this.events = EventListeners.isolate(events);
     }
 
     @Override
