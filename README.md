@@ -3,7 +3,7 @@
 A Java SMTP and POP3 server for local testing, maintained by [Truong Le Anh Vu](https://github.com/tlavu2004).
 The listeners bind to all interfaces. Use an isolated test environment and synthetic mail.
 
-Architecture guide · [English](docs/architecture.md) · [Tiếng Việt](docs/architecture.vi.md)
+Architecture guide · [English](docs/architecture/architecture.md) · [Tiếng Việt](docs/architecture/architecture.vi.md)
 
 ## Build and run
 
