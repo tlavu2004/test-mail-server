@@ -9,6 +9,7 @@ import java.util.concurrent.ConcurrentLinkedQueue;
 import java.util.concurrent.LinkedBlockingQueue;
 import java.util.concurrent.TimeUnit;
 
+import jakarta.mail.Folder;
 import jakarta.mail.Message;
 import jakarta.mail.Session;
 import jakarta.mail.Transport;
@@ -110,6 +111,36 @@ class ServerIsolationTest {
         } finally {
             first.shutdown();
             second.shutdown();
+        }
+    }
+
+    @Test
+    void listenerFailuresDoNotInterruptDeliveryOrRetrieval(@TempDir File directory) throws Exception {
+        var attempted = new ConcurrentLinkedQueue<ServerEvent>();
+        var server = new MailServer(directory, event -> {
+            attempted.add(event);
+            throw new IllegalStateException("Simulated listener failure");
+        });
+        try {
+            server.startSMTP(0);
+            server.startPOP3(0);
+            send(server, "alice");
+
+            var props = new Properties();
+            props.setProperty("mail.pop3.timeout", "5000");
+            try (var store = Session.getInstance(props).getStore("pop3")) {
+                store.connect("127.0.0.1", server.getPop3Port(), "recipient@example.com", "test");
+                try (var inbox = store.getFolder("INBOX")) {
+                    inbox.open(Folder.READ_ONLY);
+                    assertEquals(1, inbox.getMessageCount());
+                    assertEquals("From alice", inbox.getMessage(1).getContent().toString().strip());
+                }
+            }
+            assertTrue(attempted.stream().anyMatch(SMTPSessionLogEvent.class::isInstance));
+            assertTrue(attempted.stream().anyMatch(MailboxEvent.class::isInstance));
+            assertTrue(attempted.stream().anyMatch(POP3SessionLogEvent.class::isInstance));
+        } finally {
+            server.shutdown();
         }
     }
 
