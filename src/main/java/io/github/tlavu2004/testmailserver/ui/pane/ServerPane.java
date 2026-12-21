@@ -1,12 +1,12 @@
-/**
- * Copyright 2018 (c) Eugene Khrustalev
- * <p>
+/*
+ * Copyright 2024 (c) Truong Le Anh Vu
+ *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
  * You may obtain a copy of the License at
- * <p>
+ *
  * http://www.apache.org/licenses/LICENSE-2.0
- * <p>
+ *
  * Unless required by applicable law or agreed to in writing, software
  * distributed under the License is distributed on an "AS IS" BASIS,
  * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
@@ -22,7 +22,6 @@ import java.util.ListIterator;
 import java.util.Objects;
 import java.util.ResourceBundle;
 
-import io.netty.channel.Channel;
 import javafx.beans.property.BooleanProperty;
 import javafx.beans.property.SimpleBooleanProperty;
 import javafx.collections.ObservableList;
@@ -46,9 +45,13 @@ import io.github.tlavu2004.testmailserver.ui.event.UIEventBus;
 /**
  * Base class for SMTP and POP3 server pane.
  *
- * @author <a href="mailto:eugene.khrustalev@gmail.com">Eugene Khrustalev</a>
+ * @author <a href="mailto:truongleanhvu20052004@gmail.com">Truong Le Anh Vu</a>
  */
 abstract class ServerPane extends BorderPane {
+
+    private static String resourceUrl(String path) {
+        return Objects.requireNonNull(ServerPane.class.getResource(path), path).toExternalForm();
+    }
 
     /**
      * Maximum inactive sessions in sessions list.
@@ -68,7 +71,7 @@ abstract class ServerPane extends BorderPane {
     protected final Label title;
     protected final TextField portField;
     protected final Hyperlink startStopButton;
-    protected final ListView<SessionViewItem> sessionsView;
+    private final ListView<SessionViewItem> sessionsView;
     protected final ListView<SessionLogEvent> logView;
 
     /**
@@ -89,7 +92,7 @@ abstract class ServerPane extends BorderPane {
 
         portField = new TextField();
         portField.getStyleClass().add("port-field");
-        portField.textProperty().addListener((observable, oldValue, newValue) -> {
+        portField.textProperty().addListener((_, _, newValue) -> {
             if (!newValue.matches("[0-9]*")) {
                 portField.setText(newValue.replaceAll("\\D", ""));
             }
@@ -107,10 +110,10 @@ abstract class ServerPane extends BorderPane {
 
         titlePane.getChildren().add(portField);
 
-        final Image startImage = new Image(ServerPane.class.getResource("/icons/actions/start.png").toExternalForm());
+        final Image startImage = new Image(resourceUrl("/icons/actions/start.png"));
         final Tooltip startTooltip = new Tooltip(getString("startButton.tooltip"));
 
-        final Image stopImage = new Image(ServerPane.class.getResource("/icons/actions/stop.png").toExternalForm());
+        final Image stopImage = new Image(resourceUrl("/icons/actions/stop.png"));
         final Tooltip stopTooltip = new Tooltip(getString("stopButton.tooltip"));
 
         startStopButton = new Hyperlink();
@@ -118,8 +121,8 @@ abstract class ServerPane extends BorderPane {
         startStopButton.setTooltip(startTooltip);
         startStopButton.getStyleClass().add("start-stop-button");
         startStopButton.setMinSize(startImage.getWidth(), startImage.getHeight());
-        startStopButton.setOnAction(event -> startStopServer(!startedProperty.get()));
-        startedProperty.addListener((observable, oldValue, newValue) -> {
+        startStopButton.setOnAction(_ -> startStopServer(!startedProperty.get()));
+        startedProperty.addListener((_, _, newValue) -> {
             final Image image = newValue ? stopImage : startImage;
             startStopButton.setGraphic(new ImageView(image));
             startStopButton.setTooltip(newValue ? stopTooltip : startTooltip);
@@ -133,12 +136,12 @@ abstract class ServerPane extends BorderPane {
 
         // Sessions list and session log
         logView = new ListView<>();
-        logView.setCellFactory(item -> new LogViewCell());
+        logView.setCellFactory(_ -> new LogViewCell());
         setCenter(logView);
 
         sessionsView = new ListView<>();
-        sessionsView.setCellFactory(item -> new SessionViewCell());
-        sessionsView.getSelectionModel().selectedItemProperty().addListener((observable, oldValue, newValue) -> {
+        sessionsView.setCellFactory(_ -> new SessionViewCell());
+        sessionsView.getSelectionModel().selectedItemProperty().addListener((_, _, newValue) -> {
             logView.getItems().clear();
             logView.getItems().addAll(newValue.events);
         });
@@ -158,7 +161,7 @@ abstract class ServerPane extends BorderPane {
             final String port = portField.getText();
             if (!port.isEmpty()) {
                 try {
-                    startServer(Integer.valueOf(port));
+                    startServer(Integer.parseInt(port));
                 } catch (Exception ex) {
                     final Alert alert = new Alert(Alert.AlertType.ERROR);
                     alert.setTitle(getString("errorAlert.title"));
@@ -191,7 +194,7 @@ abstract class ServerPane extends BorderPane {
         final ObservableList<SessionViewItem> sessions = sessionsView.getItems();
         final SessionViewItem session = new SessionViewItem(sessionId);
         if (!sessions.contains(session)) {
-            sessions.add(0, new SessionViewItem(sessionId));
+            sessions.addFirst(session);
             // remove old closed sessions
             if (sessions.size() > SESSION_VIEW_MAXSIZE) {
                 final ListIterator<SessionViewItem> it = sessions.listIterator(sessions.size());
@@ -230,7 +233,7 @@ abstract class ServerPane extends BorderPane {
             // Append log to tail
             session.events.add(event);
             while (session.events.size() > LOG_VIEW_MAXSIZE) {
-                session.events.remove(0);
+                session.events.removeFirst();
             }
             // Update log view if the current session is selected
             if (session.equals(sessionsView.getSelectionModel().getSelectedItem())) {
@@ -244,9 +247,9 @@ abstract class ServerPane extends BorderPane {
     /**
      * Starts the server. Must be implemented in derived classes.
      *
-     * @param port TPC port to listen to
+     * @param port TCP port to listen to
      */
-    protected abstract Channel startServer(int port) throws Exception;
+    protected abstract void startServer(int port) throws Exception;
 
     /**
      * Stops the server.
@@ -258,7 +261,7 @@ abstract class ServerPane extends BorderPane {
      */
     private static class SessionViewItem {
         private final List<SessionLogEvent> events;
-        private String sessionId;
+        private final String sessionId;
         private boolean active;
 
         public SessionViewItem(String sessionId) {
@@ -272,8 +275,7 @@ abstract class ServerPane extends BorderPane {
             if (this == other) {
                 return true;
             }
-            if (other instanceof SessionViewItem) {
-                SessionViewItem that = (SessionViewItem) other;
+            if (other instanceof SessionViewItem that) {
                 return Objects.equals(sessionId, that.sessionId);
             } else if (other instanceof String) {
                 return Objects.equals(sessionId, other);
@@ -290,9 +292,9 @@ abstract class ServerPane extends BorderPane {
     private static class SessionViewCell extends ListCell<SessionViewItem> {
 
         private static final Image active = new Image(
-            ServerPane.class.getResource("/icons/status/active.png").toExternalForm());
+            resourceUrl("/icons/status/active.png"));
         private static final Image closed = new Image(
-            ServerPane.class.getResource("/icons/status/closed.png").toExternalForm());
+            resourceUrl("/icons/status/closed.png"));
 
         private final ImageView imageView = new ImageView();
 
@@ -313,9 +315,9 @@ abstract class ServerPane extends BorderPane {
     private static class LogViewCell extends ListCell<SessionLogEvent> {
 
         private static final Image server = new Image(
-            ServerPane.class.getResource("/icons/direction/right.png").toExternalForm());
+            resourceUrl("/icons/direction/right.png"));
         private static final Image client = new Image(
-            ServerPane.class.getResource("/icons/direction/left.png").toExternalForm());
+            resourceUrl("/icons/direction/left.png"));
 
         private final ImageView imageView = new ImageView();
 

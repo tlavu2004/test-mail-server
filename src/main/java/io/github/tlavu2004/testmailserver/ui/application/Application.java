@@ -1,12 +1,12 @@
-/**
- * Copyright 2018 (c) Eugene Khrustalev
- * <p>
+/*
+ * Copyright 2024 (c) Truong Le Anh Vu
+ *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
  * You may obtain a copy of the License at
- * <p>
+ *
  * http://www.apache.org/licenses/LICENSE-2.0
- * <p>
+ *
  * Unless required by applicable law or agreed to in writing, software
  * distributed under the License is distributed on an "AS IS" BASIS,
  * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
@@ -16,6 +16,7 @@
 
 package io.github.tlavu2004.testmailserver.ui.application;
 
+import java.util.Objects;
 import java.util.ResourceBundle;
 
 import javafx.scene.Scene;
@@ -33,14 +34,18 @@ import io.github.tlavu2004.testmailserver.ui.pane.SMTPPane;
 /**
  * A JavaFX application for MailServer.
  *
- * @author <a href="mailto:eugene.khrustalev@gmail.com">Eugene Khrustalev</a>
+ * @author <a href="mailto:truongleanhvu20052004@gmail.com">Truong Le Anh Vu</a>
  */
 public class Application extends javafx.application.Application {
 
     private final ResourceBundle bundle = ResourceBundle.getBundle(Application.class.getName());
 
+    private static String resourceUrl(String path) {
+        return Objects.requireNonNull(Application.class.getResource(path), path).toExternalForm();
+    }
+
     @Override
-    public void start(Stage stage) throws Exception {
+    public void start(Stage stage) {
         UIEventBus.setEnabled(true);
 
         final SMTPPane smtpPane = new SMTPPane();
@@ -57,10 +62,10 @@ public class Application extends javafx.application.Application {
 
         final TabPane root = new TabPane(smtpTab, pop3Tab, mailboxesTab);
         final Scene scene = new Scene(root, 960, 600);
-        scene.getStylesheets().add(Application.class.getResource("/styles/application.css").toExternalForm());
+        scene.getStylesheets().add(resourceUrl("/styles/application.css"));
         stage.setScene(scene);
         stage.setTitle(bundle.getString("app.title"));
-        stage.getIcons().add(new Image(Application.class.getResource("/icons/application/icon.png").toExternalForm()));
+        stage.getIcons().add(new Image(resourceUrl("/icons/application/icon.png")));
         stage.show();
     }
 
