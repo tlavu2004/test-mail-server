@@ -316,8 +316,8 @@ Recorded PR #6 results on Windows with JDK 25 and JavaFX 25.
 
 | Check | Result |
 | --- | --- |
-| Maven `verify` | 11/11 JUnit tests passed, including the failing callback scenario |
-| Python `smtplib` and `poplib` | Passed against the console JAR |
+| Maven `test` | 11/11 JUnit tests passed, including the failing callback scenario |
+| Maven `verify` | Also runs Java `PackagedProtocolIT` against the console JAR. Checks mixed-case SMTP and POP3 commands and preserves case in the mailbox name, subject and body. |
 | Local JavaFX smoke test | Delivery, retrieval, session logs, mailbox refresh and stopping both services passed |
 | Separate 32-client run | One mailbox, 11 timestamps, 32 distinct UIDLs and 32/32 correct bodies |
 

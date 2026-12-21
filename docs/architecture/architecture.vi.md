@@ -316,8 +316,8 @@ Kết quả đã ghi nhận trên Windows với JDK 25 và JavaFX 25 cho PR #6.
 
 | Kiểm tra | Kết quả |
 | --- | --- |
-| Maven `verify` | Đạt 11/11 test JUnit, gồm cả trường hợp callback liên tục báo lỗi |
-| Python `smtplib` và `poplib` | Đạt khi chạy JAR console |
+| Maven `test` | Đạt 11/11 test JUnit, gồm cả trường hợp callback liên tục báo lỗi |
+| Maven `verify` | Chạy thêm `PackagedProtocolIT` bằng Java trên JAR console. Kiểm tra lệnh SMTP và POP3 viết hoa thường xen kẽ, tên hộp thư, tiêu đề và nội dung thư. |
 | JavaFX chạy cục bộ | Gửi nhận, log phiên, cập nhật hộp thư và dừng cả hai dịch vụ đều đạt |
 | Lần thử riêng với 32 client | Một hộp thư, 11 timestamp, 32 UIDL khác nhau, 32/32 nội dung đúng |
 
