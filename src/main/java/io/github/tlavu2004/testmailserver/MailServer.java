@@ -46,6 +46,7 @@ import io.github.tlavu2004.testmailserver.network.DaemonEventLoopGroup;
 import io.github.tlavu2004.testmailserver.protocol.pop3.POP3Handler;
 import io.github.tlavu2004.testmailserver.protocol.smtp.SMTPHandler;
 import io.github.tlavu2004.testmailserver.storage.Mailboxes;
+import io.github.tlavu2004.testmailserver.ui.I18n;
 import io.github.tlavu2004.testmailserver.ui.application.Application;
 import io.github.tlavu2004.testmailserver.ui.event.UIEventBus;
 
@@ -111,6 +112,7 @@ public class MailServer {
     private static Options createOptions(File mailboxesDir) {
         final Options options = new Options();
         options.addOption("h", "help", false, "This help");
+        options.addOption("l", "language", true, "Desktop language (en, vi or ru). Defaults to the JVM locale");
         options.addOption("s", "smtp-port", true,
             "SMTP port to listen to");
         options.addOption("sr", "smtp-redirect", false,
@@ -146,6 +148,13 @@ public class MailServer {
 
         if (cmdLine.hasOption("h")) {
             HelpFormatter.builder().get().printHelp("test-mail-server", null, options, null, true);
+            return;
+        }
+
+        try {
+            I18n.selectLanguage(cmdLine.getOptionValue("l"));
+        } catch (IllegalArgumentException ex) {
+            System.err.println(ex.getMessage());
             return;
         }
 
