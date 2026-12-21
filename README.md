@@ -3,6 +3,8 @@
 A Java SMTP and POP3 server for local testing, maintained by [Truong Le Anh Vu](https://github.com/tlavu2004).
 The listeners bind to all interfaces. Use an isolated test environment and synthetic mail.
 
+Architecture guide · [English](docs/architecture.md) · [Tiếng Việt](docs/architecture.vi.md)
+
 ## Build and run
 
 Install JDK 25 and set `JAVA_HOME` to its installation directory. Run the wrapper
