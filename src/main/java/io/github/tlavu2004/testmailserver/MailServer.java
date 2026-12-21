@@ -41,6 +41,7 @@ import org.apache.commons.cli.help.HelpFormatter;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
+import io.github.tlavu2004.testmailserver.event.ServerEvent;
 import io.github.tlavu2004.testmailserver.network.DaemonEventLoopGroup;
 import io.github.tlavu2004.testmailserver.protocol.pop3.POP3Handler;
 import io.github.tlavu2004.testmailserver.protocol.smtp.SMTPHandler;
@@ -66,7 +67,7 @@ public class MailServer {
     private Channel smtpChannel;
     private int pop3Port = 1100;
     private Channel pop3Channel;
-    private final Consumer<Object> events;
+    private final Consumer<ServerEvent> events;
 
     /**
      * Creates a server channel manager.
@@ -83,11 +84,11 @@ public class MailServer {
      * @param directory storage root
      * @param events thread-safe listener invoked on network worker threads
      */
-    public MailServer(File directory, Consumer<Object> events) {
+    public MailServer(File directory, Consumer<ServerEvent> events) {
         this(new Mailboxes(directory, events), events);
     }
 
-    private MailServer(Mailboxes mailboxes, Consumer<Object> events) {
+    private MailServer(Mailboxes mailboxes, Consumer<ServerEvent> events) {
         this.mailboxes = mailboxes;
         this.events = events;
     }
@@ -144,7 +145,7 @@ public class MailServer {
                 return;
             }
         }
-        final Consumer<Object> events = cmdLine.hasOption("c") ? event -> { } : UIEventBus::post;
+        final Consumer<ServerEvent> events = cmdLine.hasOption("c") ? event -> { } : UIEventBus::post;
         final MailServer server = new MailServer(mailboxesDir, events);
         server.setRedirectToSender(cmdLine.hasOption("sr"));
 

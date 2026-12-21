@@ -35,6 +35,7 @@ import org.apache.commons.io.FileUtils;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
+import io.github.tlavu2004.testmailserver.event.ServerEvent;
 import io.github.tlavu2004.testmailserver.event.mailbox.MailboxEvent;
 import io.github.tlavu2004.testmailserver.event.mailbox.MailboxEventType;
 import io.github.tlavu2004.testmailserver.event.pop3.POP3SessionEvent;
@@ -54,9 +55,9 @@ public class POP3Handler extends ChannelInboundHandlerAdapter {
     private static final Logger logger = LoggerFactory.getLogger(POP3Handler.class);
 
     private final Mailboxes mailboxes;
-    private final Consumer<Object> events;
+    private final Consumer<ServerEvent> events;
 
-    public POP3Handler(Mailboxes mailboxes, Consumer<Object> events) {
+    public POP3Handler(Mailboxes mailboxes, Consumer<ServerEvent> events) {
         this.mailboxes = mailboxes;
         this.events = events;
     }

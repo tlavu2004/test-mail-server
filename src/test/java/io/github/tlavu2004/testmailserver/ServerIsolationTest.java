@@ -8,6 +8,7 @@ import java.util.concurrent.ConcurrentLinkedQueue;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
+import io.github.tlavu2004.testmailserver.event.ServerEvent;
 import io.github.tlavu2004.testmailserver.event.mailbox.MailboxEvent;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -17,8 +18,8 @@ class ServerIsolationTest {
 
     @Test
     void serversKeepRoutingAndEventsSeparate(@TempDir File directory) throws Exception {
-        var firstEvents = new ConcurrentLinkedQueue<Object>();
-        var secondEvents = new ConcurrentLinkedQueue<Object>();
+        var firstEvents = new ConcurrentLinkedQueue<ServerEvent>();
+        var secondEvents = new ConcurrentLinkedQueue<ServerEvent>();
         var first = new MailServer(new File(directory, "first"), firstEvents::add);
         var second = new MailServer(new File(directory, "second"), secondEvents::add);
         try {

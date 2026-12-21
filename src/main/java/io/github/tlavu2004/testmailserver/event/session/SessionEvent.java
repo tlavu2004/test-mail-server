@@ -16,12 +16,14 @@
 
 package io.github.tlavu2004.testmailserver.event.session;
 
+import io.github.tlavu2004.testmailserver.event.ServerEvent;
+
 /**
  * Base class for SMTP/POP3 sessions notifications.
  *
  * @author <a href="mailto:truongleanhvu20052004@gmail.com">Truong Le Anh Vu</a>
  */
-public abstract class SessionEvent {
+public abstract class SessionEvent implements ServerEvent {
 
     public final String sessionId;
     public final Type type;

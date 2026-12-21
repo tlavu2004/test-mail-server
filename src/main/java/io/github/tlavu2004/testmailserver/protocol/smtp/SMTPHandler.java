@@ -39,6 +39,7 @@ import io.netty.util.AttributeKey;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
+import io.github.tlavu2004.testmailserver.event.ServerEvent;
 import io.github.tlavu2004.testmailserver.event.session.SessionEvent;
 import io.github.tlavu2004.testmailserver.event.session.SessionLogEvent.Direction;
 import io.github.tlavu2004.testmailserver.event.smtp.SMTPSessionEvent;
@@ -57,9 +58,9 @@ public class SMTPHandler extends ChannelInboundHandlerAdapter {
     private static final Pattern RCPT_PATTERN = Pattern.compile("^.*<([^>]+)>$");
 
     private final Mailboxes mailboxes;
-    private final Consumer<Object> events;
+    private final Consumer<ServerEvent> events;
 
-    public SMTPHandler(Mailboxes mailboxes, Consumer<Object> events) {
+    public SMTPHandler(Mailboxes mailboxes, Consumer<ServerEvent> events) {
         this.mailboxes = mailboxes;
         this.events = events;
     }
