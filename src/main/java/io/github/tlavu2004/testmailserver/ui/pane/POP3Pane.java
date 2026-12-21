@@ -17,9 +17,6 @@
 package io.github.tlavu2004.testmailserver.ui.pane;
 
 import com.google.common.eventbus.Subscribe;
-import io.netty.channel.Channel;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
 
 import io.github.tlavu2004.testmailserver.MailServer;
 import io.github.tlavu2004.testmailserver.event.pop3.POP3SessionEvent;
@@ -33,8 +30,6 @@ import io.github.tlavu2004.testmailserver.event.session.SessionEvent;
  */
 public final class POP3Pane extends ServerPane {
 
-    private static final Logger logger = LoggerFactory.getLogger(POP3Pane.class);
-
     /**
      * Creates a POP3 server pane.
      */
@@ -46,11 +41,11 @@ public final class POP3Pane extends ServerPane {
     /**
      * Starts the server.
      *
-     * @param port TPC port to listen to
+     * @param port TCP port to listen to
      */
     @Override
-    protected Channel startServer(int port) throws Exception {
-        return MailServer.getInstance().startPOP3(port);
+    protected void startServer(int port) throws Exception {
+        MailServer.getInstance().startPOP3(port);
     }
 
     /**
@@ -62,7 +57,7 @@ public final class POP3Pane extends ServerPane {
     }
 
     /**
-     * POP3Session CREATED and CLOSED events listener.
+     * Handles session creation and closure.
      *
      * @param event the event
      */
@@ -76,7 +71,7 @@ public final class POP3Pane extends ServerPane {
     }
 
     /**
-     * POP3Session message events listener.
+     * Handles session log messages.
      *
      * @param event the event
      */

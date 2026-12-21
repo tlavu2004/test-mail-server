@@ -26,36 +26,21 @@ import javafx.application.Platform;
  */
 public class UIEventBus {
 
-    private static EventBus INSTANCE;
-    private static boolean ENABLED = false;
-
-    private static EventBus getInstance() {
-        if (INSTANCE == null) {
-            synchronized (UIEventBus.class) {
-                if (INSTANCE == null) {
-                    INSTANCE = new EventBus();
-                }
-            }
-        }
-        return INSTANCE;
-    }
-
-    public static boolean isEnabled() {
-        return ENABLED;
-    }
+    private static final EventBus BUS = new EventBus();
+    private static volatile boolean enabled;
 
     public static void setEnabled(boolean enabled) {
-        UIEventBus.ENABLED = enabled;
+        UIEventBus.enabled = enabled;
     }
 
     public static void register(Object subscriber) {
-        getInstance().register(subscriber);
+        BUS.register(subscriber);
     }
 
     public static void post(final Object event) {
         // Post events only if UI is started
-        if (ENABLED) {
-            Platform.runLater(() -> getInstance().post(event));
+        if (enabled) {
+            Platform.runLater(() -> BUS.post(event));
         }
     }
 }

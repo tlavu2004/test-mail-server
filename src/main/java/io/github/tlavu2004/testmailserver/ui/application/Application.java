@@ -16,6 +16,7 @@
 
 package io.github.tlavu2004.testmailserver.ui.application;
 
+import java.util.Objects;
 import java.util.ResourceBundle;
 
 import javafx.scene.Scene;
@@ -39,8 +40,12 @@ public class Application extends javafx.application.Application {
 
     private final ResourceBundle bundle = ResourceBundle.getBundle(Application.class.getName());
 
+    private static String resourceUrl(String path) {
+        return Objects.requireNonNull(Application.class.getResource(path), path).toExternalForm();
+    }
+
     @Override
-    public void start(Stage stage) throws Exception {
+    public void start(Stage stage) {
         UIEventBus.setEnabled(true);
 
         final SMTPPane smtpPane = new SMTPPane();
@@ -57,10 +62,10 @@ public class Application extends javafx.application.Application {
 
         final TabPane root = new TabPane(smtpTab, pop3Tab, mailboxesTab);
         final Scene scene = new Scene(root, 960, 600);
-        scene.getStylesheets().add(Application.class.getResource("/styles/application.css").toExternalForm());
+        scene.getStylesheets().add(resourceUrl("/styles/application.css"));
         stage.setScene(scene);
         stage.setTitle(bundle.getString("app.title"));
-        stage.getIcons().add(new Image(Application.class.getResource("/icons/application/icon.png").toExternalForm()));
+        stage.getIcons().add(new Image(resourceUrl("/icons/application/icon.png")));
         stage.show();
     }
 
