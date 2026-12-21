@@ -40,6 +40,7 @@ import org.junit.jupiter.api.io.TempDir;
 import io.github.tlavu2004.testmailserver.storage.Mailboxes;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertInstanceOf;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -50,23 +51,25 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
  */
 public class MailServerTest {
 
-    private static final String LOREM_IPSUM = "Lorem ipsum dolor sit amet, consectetur adipiscing elit,\n"
-        + "sed do eiusmod tempor incididunt ut labore et dolore magna aliqua.\n"
-        + "Ut enim ad minim veniam, quis nostrud exercitation ullamco laboris\n"
-        + "nisi ut aliquip ex ea commodo consequat. Duis aute irure dolor in\n"
-        + "reprehenderit in voluptate velit esse cillum dolore eu fugiat nulla\n"
-        + "pariatur. Excepteur sint occaecat cupidatat non proident, sunt in\n"
-        + "culpa qui officia deserunt mollit anim id est laborum.";
+    private static final String LOREM_IPSUM = """
+        Lorem ipsum dolor sit amet, consectetur adipiscing elit,
+        sed do eiusmod tempor incididunt ut labore et dolore magna aliqua.
+        Ut enim ad minim veniam, quis nostrud exercitation ullamco laboris
+        nisi ut aliquip ex ea commodo consequat. Duis aute irure dolor in
+        reprehenderit in voluptate velit esse cillum dolore eu fugiat nulla
+        pariatur. Excepteur sint occaecat cupidatat non proident, sunt in
+        culpa qui officia deserunt mollit anim id est laborum.""";
 
-    private static final String LOREM_IPSUM_RU_UTF8 = "Что такое Lorem Ipsum?\n"
-        + "Lorem Ipsum - это текст-\"рыба\", часто используемый в печати и вэб-дизайне.\n"
-        + "Lorem Ipsum является стандартной \"рыбой\" для текстов на латинице с начала XVI века.\n"
-        + "В то время некий безымянный печатник создал большую коллекцию размеров и форм шрифтов,\n"
-        + "используя Lorem Ipsum для распечатки образцов. Lorem Ipsum не только успешно пережил\n"
-        + "без заметных изменений пять веков, но и перешагнул в электронный дизайн.\n"
-        + "Его популяризации в новое время послужили публикация листов Letraset с образцами\n"
-        + "Lorem Ipsum в 60-х годах и, в более недавнее время, программы электронной вёрстки\n"
-        + "типа Aldus PageMaker, в шаблонах которых используется Lorem Ipsum.";
+    private static final String LOREM_IPSUM_RU_UTF8 = """
+        Что такое Lorem Ipsum?
+        Lorem Ipsum - это текст-"рыба", часто используемый в печати и вэб-дизайне.
+        Lorem Ipsum является стандартной "рыбой" для текстов на латинице с начала XVI века.
+        В то время некий безымянный печатник создал большую коллекцию размеров и форм шрифтов,
+        используя Lorem Ipsum для распечатки образцов. Lorem Ipsum не только успешно пережил
+        без заметных изменений пять веков, но и перешагнул в электронный дизайн.
+        Его популяризации в новое время послужили публикация листов Letraset с образцами
+        Lorem Ipsum в 60-х годах и, в более недавнее время, программы электронной вёрстки
+        типа Aldus PageMaker, в шаблонах которых используется Lorem Ipsum.""";
 
     @TempDir
     static File mailDir;
@@ -93,7 +96,7 @@ public class MailServerTest {
     }
 
     @AfterAll
-    public static void tearDown() throws Exception {
+    public static void tearDown() {
         MailServer.getInstance().shutdown();
     }
 
@@ -155,8 +158,7 @@ public class MailServerTest {
                 }
                 assertNotNull(testMessage);
                 final Object content = testMessage.getContent();
-                assertTrue(content instanceof Multipart);
-                bodyPart = ((Multipart) content).getBodyPart(0);
+                bodyPart = assertInstanceOf(Multipart.class, content).getBodyPart(0);
                 assertTrue(bodyPart.getContentType().startsWith("text/plain"));
                 assertEquals("Test message", bodyPart.getContent());
             }
