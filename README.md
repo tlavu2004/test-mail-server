@@ -3,6 +3,10 @@
 A Java SMTP and POP3 server for local testing, maintained by [Truong Le Anh Vu](https://github.com/tlavu2004).
 The listeners bind to all interfaces. Use an isolated test environment and synthetic mail.
 
+Architecture guide · [English](docs/architecture/architecture.md) · [Tiếng Việt](docs/architecture/architecture.vi.md)
+
+Possible future improvements · [English](docs/roadmap/server.md) · [Tiếng Việt](docs/roadmap/server.vi.md)
+
 ## Build and run
 
 Install JDK 25 and set `JAVA_HOME` to its installation directory. Run the wrapper
@@ -31,9 +35,10 @@ java -jar target/test-mail-server-2.0.0-SNAPSHOT.jar -c -s 2225 -p 3335 -m data/
 Connect to SMTP at `127.0.0.1:2225` and POP3 at `127.0.0.1:3335`. Stop with Ctrl+C.
 Console mode requires at least one port and runs without JavaFX.
 
-SMTP and POP3 commands accept mixed case. To check interoperability with Python
-3 after building, run \`python src/test/python/test_protocol.py\`. The test starts
-the packaged server on temporary ports and uses an isolated mailbox directory.
+The Maven `verify` phase runs `PackagedProtocolIT` after packaging. This Java
+test launches the console JAR on temporary ports with an isolated mailbox.
+It checks that SMTP and POP3 accept mixed-case commands while preserving
+the mailbox name, subject and body. Running `mvn test` alone skips this check.
 
 For desktop mode, omit `-c`. The JAR does not bundle JavaFX. Set the module path to
 the JavaFX SDK's `lib` directory (tested with OpenJFX 25.0.5 on Windows).

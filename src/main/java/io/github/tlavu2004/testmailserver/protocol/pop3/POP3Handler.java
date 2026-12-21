@@ -20,6 +20,7 @@ import java.io.File;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.ListIterator;
+import java.util.function.Consumer;
 
 import io.netty.channel.Channel;
 import io.netty.channel.ChannelHandler.Sharable;
@@ -34,7 +35,8 @@ import org.apache.commons.io.FileUtils;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
-import io.github.tlavu2004.testmailserver.MailServer;
+import io.github.tlavu2004.testmailserver.event.EventListeners;
+import io.github.tlavu2004.testmailserver.event.ServerEvent;
 import io.github.tlavu2004.testmailserver.event.mailbox.MailboxEvent;
 import io.github.tlavu2004.testmailserver.event.mailbox.MailboxEventType;
 import io.github.tlavu2004.testmailserver.event.pop3.POP3SessionEvent;
@@ -42,7 +44,6 @@ import io.github.tlavu2004.testmailserver.event.pop3.POP3SessionLogEvent;
 import io.github.tlavu2004.testmailserver.event.session.SessionEvent;
 import io.github.tlavu2004.testmailserver.event.session.SessionLogEvent.Direction;
 import io.github.tlavu2004.testmailserver.storage.Mailboxes;
-import io.github.tlavu2004.testmailserver.ui.event.UIEventBus;
 
 /**
  * POP3 server handler.
@@ -53,6 +54,14 @@ import io.github.tlavu2004.testmailserver.ui.event.UIEventBus;
 public class POP3Handler extends ChannelInboundHandlerAdapter {
 
     private static final Logger logger = LoggerFactory.getLogger(POP3Handler.class);
+
+    private final Mailboxes mailboxes;
+    private final Consumer<ServerEvent> events;
+
+    public POP3Handler(Mailboxes mailboxes, Consumer<ServerEvent> events) {
+        this.mailboxes = mailboxes;
+        this.events = EventListeners.isolate(events);
+    }
 
     @Override
     public void channelRegistered(ChannelHandlerContext ctx) {
@@ -68,8 +77,8 @@ public class POP3Handler extends ChannelInboundHandlerAdapter {
         channel.writeAndFlush(message);
 
         // Notify UI
-        UIEventBus.post(new POP3SessionEvent(channel.id().toString(), SessionEvent.Type.CREATED));
-        UIEventBus.post(new POP3SessionLogEvent(channel.id().toString(), Direction.SERVER, message));
+        events.accept(new POP3SessionEvent(channel.id().toString(), SessionEvent.Type.CREATED));
+        events.accept(new POP3SessionLogEvent(channel.id().toString(), Direction.SERVER, message));
     }
 
     @Override
@@ -80,7 +89,7 @@ public class POP3Handler extends ChannelInboundHandlerAdapter {
         final String channelId = channel.id().toString();
 
         // Notify UI
-        UIEventBus.post(new POP3SessionEvent(channelId, SessionEvent.Type.CLOSED));
+        events.accept(new POP3SessionEvent(channelId, SessionEvent.Type.CLOSED));
     }
 
     @Override
@@ -107,12 +116,11 @@ public class POP3Handler extends ChannelInboundHandlerAdapter {
         logger.debug("<<: {}", msg);
 
         final String message = msg.toString();
-        UIEventBus.post(new POP3SessionLogEvent(channelId, Direction.CLIENT, message));
+        events.accept(new POP3SessionLogEvent(channelId, Direction.CLIENT, message));
 
         final Attribute<State> attr = channel.attr(AttributeKey.valueOf("state"));
         final State state = attr.get();
 
-        final Mailboxes mailboxes = MailServer.getInstance().getMailboxes();
 
         String response;
         boolean closeConnection = false;
@@ -305,7 +313,7 @@ public class POP3Handler extends ChannelInboundHandlerAdapter {
                 .filter(File::exists)
                 .forEach(file -> {
                     if (file.delete()) {
-                        UIEventBus.post(new MailboxEvent(state.mailbox, file.getName(), MailboxEventType.DELETED));
+                        events.accept(new MailboxEvent(state.mailbox, file.getName(), MailboxEventType.DELETED));
                     }
                 });
             closeConnection = true;
@@ -314,7 +322,7 @@ public class POP3Handler extends ChannelInboundHandlerAdapter {
         }
         logger.debug(">>: {}", response.trim());
         channel.writeAndFlush(response);
-        UIEventBus.post(new POP3SessionLogEvent(channelId, Direction.SERVER, response));
+        events.accept(new POP3SessionLogEvent(channelId, Direction.SERVER, response));
 
         if (closeConnection) {
             ctx.close();

@@ -16,6 +16,8 @@
 
 package io.github.tlavu2004.testmailserver.event.mailbox;
 
+import io.github.tlavu2004.testmailserver.event.ServerEvent;
+
 /**
  * Mailbox notification event.
  *
@@ -25,4 +27,4 @@ public record MailboxEvent(
         String mailbox,
         String message,
         MailboxEventType type
-) { }
+) implements ServerEvent { }

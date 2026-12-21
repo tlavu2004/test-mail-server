@@ -19,6 +19,8 @@ package io.github.tlavu2004.testmailserver.ui.event;
 import com.google.common.eventbus.EventBus;
 import javafx.application.Platform;
 
+import io.github.tlavu2004.testmailserver.event.ServerEvent;
+
 /**
  * EventBus for UI notifications.
  *
@@ -37,7 +39,7 @@ public class UIEventBus {
         BUS.register(subscriber);
     }
 
-    public static void post(final Object event) {
+    public static void post(final ServerEvent event) {
         // Post events only if UI is started
         if (enabled) {
             Platform.runLater(() -> BUS.post(event));

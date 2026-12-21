@@ -74,30 +74,31 @@ public class MailServerTest {
     @TempDir
     static File mailDir;
 
+    private static MailServer server;
     private static Properties props;
 
     @BeforeAll
     public static void setUp() throws Exception {
         Mailboxes mailboxes = new Mailboxes(mailDir);
-        MailServer.INSTANCE = new MailServer(mailboxes);
-        MailServer.INSTANCE.setRedirectToSender(true);
-        MailServer.getInstance().startSMTP(0);
-        MailServer.getInstance().startPOP3(0);
+        server = new MailServer(mailboxes);
+        server.setRedirectToSender(true);
+        server.startSMTP(0);
+        server.startPOP3(0);
 
         props = new Properties();
         props.setProperty("mail.send.protocol", "smtp");
         props.setProperty("mail.smtp.host", "127.0.0.1");
-        props.setProperty("mail.smtp.port", String.valueOf(MailServer.getInstance().getSmtpPort()));
+        props.setProperty("mail.smtp.port", String.valueOf(server.getSmtpPort()));
         props.setProperty("mail.smtp.auth", "false");
         props.setProperty("mail.store.protocol", "pop3");
         props.setProperty("mail.pop3.host", "127.0.0.1");
-        props.setProperty("mail.pop3.port", String.valueOf(MailServer.getInstance().getPop3Port()));
+        props.setProperty("mail.pop3.port", String.valueOf(server.getPop3Port()));
         props.setProperty("mail.pop3.auth", "true");
     }
 
     @AfterAll
     public static void tearDown() {
-        MailServer.getInstance().shutdown();
+        server.shutdown();
     }
 
     @Test

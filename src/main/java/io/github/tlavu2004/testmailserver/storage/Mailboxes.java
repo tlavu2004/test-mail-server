@@ -18,25 +18,29 @@ package io.github.tlavu2004.testmailserver.storage;
 
 import java.io.File;
 import java.io.IOException;
+import java.nio.file.FileAlreadyExistsException;
 import java.nio.file.Files;
+import java.nio.file.LinkOption;
 import java.nio.file.Path;
-import java.text.SimpleDateFormat;
+import java.nio.file.StandardCopyOption;
+import java.time.LocalDateTime;
+import java.time.format.DateTimeFormatter;
 import java.util.Collections;
-import java.util.Date;
 import java.util.Iterator;
 import java.util.List;
 import java.util.Set;
 import java.util.TreeSet;
+import java.util.UUID;
+import java.util.function.Consumer;
 import java.util.stream.Collectors;
 
 import org.apache.commons.io.FileUtils;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
-import io.github.tlavu2004.testmailserver.MailServer;
+import io.github.tlavu2004.testmailserver.event.EventListeners;
 import io.github.tlavu2004.testmailserver.event.mailbox.MailboxEvent;
 import io.github.tlavu2004.testmailserver.event.mailbox.MailboxEventType;
-import io.github.tlavu2004.testmailserver.ui.event.UIEventBus;
 
 /**
  * Mailboxes manager.
@@ -46,8 +50,9 @@ import io.github.tlavu2004.testmailserver.ui.event.UIEventBus;
 public class Mailboxes {
 
     private static final Logger logger = LoggerFactory.getLogger(Mailboxes.class);
-    private static final SimpleDateFormat SDF = new SimpleDateFormat("yyyyMMddHHmmssSSS");
+    private static final DateTimeFormatter TIMESTAMP = DateTimeFormatter.ofPattern("yyyyMMddHHmmssSSS");
 
+    private final Consumer<? super MailboxEvent> events;
     private final File root;
 
     /**
@@ -56,6 +61,11 @@ public class Mailboxes {
      * @param root path to root directory to store user mailboxes
      */
     public Mailboxes(File root) {
+        this(root, event -> { });
+    }
+
+    public Mailboxes(File root, Consumer<? super MailboxEvent> events) {
+        this.events = EventListeners.isolate(events);
         this.root = root;
     }
 
@@ -112,10 +122,23 @@ public class Mailboxes {
      * @return the set of files in users' mailboxes
      */
     public Set<String> addMessage(String from, List<String> to, File message) {
-        final String fileName = SDF.format(new Date()) + ".msg";
+        return addMessage(from, to, message, false);
+    }
+
+    /**
+     * Delivers one message using the routing decision supplied by the caller.
+     *
+     * @param from message sender
+     * @param to message recipients
+     * @param message message file
+     * @param redirectToSender deliver only to the sender for this message
+     * @return paths of the delivered copies
+     */
+    public Set<String> addMessage(String from, List<String> to, File message, boolean redirectToSender) {
+        final String fileName = TIMESTAMP.format(LocalDateTime.now()) + "-" + UUID.randomUUID() + ".msg";
 
         final Set<String> destinations;
-        if (MailServer.getInstance().isRedirectToSender()) {
+        if (redirectToSender) {
             destinations = Collections.singleton(stripRecipient(from));
         } else {
             destinations = to.stream().map(this::stripRecipient).collect(Collectors.toSet());
@@ -126,10 +149,9 @@ public class Mailboxes {
 
         destinationFiles.forEach(dest -> copyFile(message, dest));
 
-        // Notify UI
         destinations.stream()
             .map(dest -> new MailboxEvent(dest, fileName, MailboxEventType.CREATED))
-            .forEach(UIEventBus::post);
+            .forEach(events);
 
         return destinationFiles.stream().map(File::getAbsolutePath).collect(Collectors.toSet());
     }
@@ -164,11 +186,34 @@ public class Mailboxes {
 
     private void copyFile(File source, File dest) {
         try {
-            Files.createDirectories(dest.getParentFile().toPath());
-            FileUtils.copyFile(source, dest);
+            Path directory = Files.createDirectories(dest.getParentFile().toPath());
+            Path target = dest.toPath();
+            // Readers only enumerate .msg files. Keep the rename on the same filesystem.
+            Path pending = Files.createTempFile(directory, ".delivery-", ".tmp");
+            try {
+                copyContents(source.toPath(), pending);
+                // ATOMIC_MOVE alone may replace an existing target on some platforms.
+                if (Files.exists(target, LinkOption.NOFOLLOW_LINKS)) {
+                    throw new FileAlreadyExistsException(target.toString());
+                }
+                Files.move(pending, target, StandardCopyOption.ATOMIC_MOVE);
+            } catch (IOException | RuntimeException failure) {
+                try {
+                    Files.deleteIfExists(pending);
+                } catch (IOException cleanup) {
+                    failure.addSuppressed(cleanup);
+                }
+                throw failure;
+            }
         } catch (IOException ex) {
             logger.error("Could not copy file '{}' to '{}': {}", source, dest, ex.getMessage());
             throw new RuntimeException(ex);
+        }
+    }
+
+    void copyContents(Path source, Path pending) throws IOException {
+        try (var output = Files.newOutputStream(pending)) {
+            Files.copy(source, output);
         }
     }
 }
