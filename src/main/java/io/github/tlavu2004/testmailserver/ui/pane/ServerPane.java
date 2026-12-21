@@ -25,6 +25,8 @@ import javafx.beans.property.BooleanProperty;
 import javafx.beans.property.SimpleBooleanProperty;
 import javafx.collections.ObservableList;
 import javafx.scene.control.Alert;
+import javafx.scene.control.ButtonBar;
+import javafx.scene.control.ButtonType;
 import javafx.scene.control.Hyperlink;
 import javafx.scene.control.Label;
 import javafx.scene.control.ListCell;
@@ -36,6 +38,7 @@ import javafx.scene.image.ImageView;
 import javafx.scene.layout.BorderPane;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.Region;
+import org.slf4j.LoggerFactory;
 
 import io.github.tlavu2004.testmailserver.event.session.SessionLogEvent;
 import io.github.tlavu2004.testmailserver.event.session.SessionLogEvent.Direction;
@@ -165,8 +168,12 @@ abstract class ServerPane extends BorderPane {
                     final Alert alert = new Alert(Alert.AlertType.ERROR);
                     alert.setTitle(I18n.get("server.error.title"));
                     alert.setHeaderText(I18n.get("server.error.header"));
-                    alert.setContentText(ex.getMessage());
+                    LoggerFactory.getLogger(getClass()).error("Could not start server on port {}", port, ex);
+                    alert.setContentText(I18n.get("server.error.hint"));
+                    alert.getButtonTypes().setAll(new ButtonType(I18n.get("server.error.close"),
+                        ButtonBar.ButtonData.OK_DONE));
                     alert.showAndWait();
+                    return;
                 }
             }
         } else {
