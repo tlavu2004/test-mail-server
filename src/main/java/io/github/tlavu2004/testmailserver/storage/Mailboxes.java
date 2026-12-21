@@ -18,8 +18,11 @@ package io.github.tlavu2004.testmailserver.storage;
 
 import java.io.File;
 import java.io.IOException;
+import java.nio.file.FileAlreadyExistsException;
 import java.nio.file.Files;
+import java.nio.file.LinkOption;
 import java.nio.file.Path;
+import java.nio.file.StandardCopyOption;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
 import java.util.Collections;
@@ -178,11 +181,34 @@ public class Mailboxes {
 
     private void copyFile(File source, File dest) {
         try {
-            Files.createDirectories(dest.getParentFile().toPath());
-            Files.copy(source.toPath(), dest.toPath());
+            Path directory = Files.createDirectories(dest.getParentFile().toPath());
+            Path target = dest.toPath();
+            // Readers only enumerate .msg files. Keep the rename on the same filesystem.
+            Path pending = Files.createTempFile(directory, ".delivery-", ".tmp");
+            try {
+                copyContents(source.toPath(), pending);
+                // ATOMIC_MOVE alone may replace an existing target on some platforms.
+                if (Files.exists(target, LinkOption.NOFOLLOW_LINKS)) {
+                    throw new FileAlreadyExistsException(target.toString());
+                }
+                Files.move(pending, target, StandardCopyOption.ATOMIC_MOVE);
+            } catch (IOException | RuntimeException failure) {
+                try {
+                    Files.deleteIfExists(pending);
+                } catch (IOException cleanup) {
+                    failure.addSuppressed(cleanup);
+                }
+                throw failure;
+            }
         } catch (IOException ex) {
             logger.error("Could not copy file '{}' to '{}': {}", source, dest, ex.getMessage());
             throw new RuntimeException(ex);
+        }
+    }
+
+    void copyContents(Path source, Path pending) throws IOException {
+        try (var output = Files.newOutputStream(pending)) {
+            Files.copy(source, output);
         }
     }
 }
