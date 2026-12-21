@@ -133,7 +133,8 @@ public void setRedirectToSender(boolean redirectToSender) {
 **Sau.** `ServerEvent` là kiểu chung cho sự kiện hộp thư, phiên kết nối và nhật ký phiên. `Consumer<ServerEvent>` là hàm nhận một sự kiện. Trình biên dịch giúp phát hiện khi truyền sai kiểu. Kho chỉ cần phát `MailboxEvent`.
 
 - `new MailServer(directory, events)` kết nối cả kho và handler với cùng hàm nhận. Test có thể đưa sự kiện vào hàng đợi an toàn cho nhiều luồng.
-- `new MailServer(mailboxes)` bỏ qua sự kiện phiên và giữ nguyên hàm nhận đã cấu hình cho kho.
+- `new MailServer(mailboxes, events)` chuyển sự kiện phiên, log và thông báo xóa qua POP3 đến `events`. Kho giữ hàm nhận `CREATED` riêng. Truyền cùng listener cho cả kho và server nếu muốn thu tất cả sự kiện.
+- `new MailServer(mailboxes)` bỏ qua thông báo từ handler và giữ nguyên hàm nhận đã cấu hình cho kho.
 - Console bỏ qua thông báo nhưng vẫn tạo đối tượng sự kiện. GUI dùng `UIEventBus::post` để chuyển việc cập nhật sang luồng JavaFX. Launcher và các pane desktop vẫn dùng chung một instance.
 
 Hàm nhận chạy đồng bộ trên luồng gọi, thường là worker của Netty. Tránh thao tác chậm trong hàm này vì sẽ làm chậm xử lý kết nối.
@@ -290,7 +291,7 @@ Kết quả đã ghi nhận trên Windows với JDK 25 và JavaFX 25 cho PR #6.
 
 | Kiểm tra | Kết quả |
 | --- | --- |
-| Maven `clean verify` | Đạt 8/8 JUnit. Một test tích hợp, ba test dọn SMTP, một test cô lập, một test đồng thời và hai test lưu nguyên tử |
+| Maven `verify` | Đạt 9/9 JUnit. Một test tích hợp, ba test dọn SMTP, hai test cô lập và định tuyến sự kiện, một test đồng thời và hai test lưu nguyên tử |
 | Python `smtplib` và `poplib` | Đạt khi chạy JAR console |
 | JavaFX chạy cục bộ | Gửi nhận, log phiên, cập nhật hộp thư và dừng cả hai dịch vụ đều đạt |
 | Lần thử riêng với 32 client | Một hộp thư, 11 timestamp, 32 UIDL khác nhau, 32/32 nội dung đúng |
@@ -301,7 +302,7 @@ Hai lần thử cuối chạy riêng ngoài Maven. 32 thư chỉ có 11 timestam
 
 1. [ServerEvent.java](../../src/main/java/io/github/tlavu2004/testmailserver/event/ServerEvent.java), [SessionEvent.java](../../src/main/java/io/github/tlavu2004/testmailserver/event/session/SessionEvent.java), [SessionLogEvent.java](../../src/main/java/io/github/tlavu2004/testmailserver/event/session/SessionLogEvent.java), [MailboxEvent.java](../../src/main/java/io/github/tlavu2004/testmailserver/event/mailbox/MailboxEvent.java) — Kiểu nào được phép gửi vào listener?
 2. [Mailboxes.java](../../src/main/java/io/github/tlavu2004/testmailserver/storage/Mailboxes.java) — Tìm thời điểm chọn đích, tạo tên, đổi tên và phát sự kiện. Điều gì xảy ra nếu bản sao thứ hai lỗi?
-3. [MailServer.java](../../src/main/java/io/github/tlavu2004/testmailserver/MailServer.java) — So sánh hai constructor công khai. Constructor nào chuyển sự kiện từ cả handler và kho?
+3. [MailServer.java](../../src/main/java/io/github/tlavu2004/testmailserver/MailServer.java) — So sánh ba constructor công khai. Constructor nào chuyển sự kiện từ cả handler và kho?
 4. [SMTPHandler.java](../../src/main/java/io/github/tlavu2004/testmailserver/protocol/smtp/SMTPHandler.java), [POP3Handler.java](../../src/main/java/io/github/tlavu2004/testmailserver/protocol/pop3/POP3Handler.java) — Lần theo dấu chấm cuối DATA, rồi USER, RETR, DELE và QUIT.
 5. [UIEventBus.java](../../src/main/java/io/github/tlavu2004/testmailserver/ui/event/UIEventBus.java) — Tìm chỗ chuyển luồng trước khi cập nhật GUI.
 6. [MailServerTest.java](../../src/test/java/io/github/tlavu2004/testmailserver/MailServerTest.java), [ServerIsolationTest.java](../../src/test/java/io/github/tlavu2004/testmailserver/ServerIsolationTest.java) — Phân biệt vòng đời kết nối và cấu hình riêng của từng kho.

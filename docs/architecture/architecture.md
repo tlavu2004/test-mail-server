@@ -133,7 +133,8 @@ This is delegation. GUI code keeps calling the existing setter while the store c
 **After.** `ServerEvent` is the common type for mailbox, session and session log events. A `Consumer<ServerEvent>` is a function that receives one event. The compiler checks the type of each notification. Storage only needs to emit `MailboxEvent`.
 
 - `new MailServer(directory, events)` connects storage and handlers to one listener. A test can collect events in a thread-safe queue.
-- `new MailServer(mailboxes)` ignores session notifications and preserves the store's own listener.
+- `new MailServer(mailboxes, events)` forwards session, log and POP3 deletion events to `events`. The store keeps its own `CREATED` listener. Supply the same listener to both to collect every event.
+- `new MailServer(mailboxes)` ignores protocol notifications and preserves the store's own listener.
 - The console discards notifications but still creates event objects. The GUI uses `UIEventBus::post` to dispatch updates to the JavaFX thread. The desktop launcher and panes still share one instance.
 
 Listeners run synchronously on the calling thread, typically a Netty worker. Slow listener operations can delay network processing.
@@ -290,7 +291,7 @@ Recorded PR #6 results on Windows with JDK 25 and JavaFX 25.
 
 | Check | Result |
 | --- | --- |
-| Maven `clean verify` | 8/8 JUnit passed. One integration, three SMTP cleanup, one isolation, one concurrent delivery and two atomic delivery tests |
+| Maven `verify` | 9/9 JUnit passed. One integration, three SMTP cleanup, two isolation and listener, one concurrent delivery and two atomic delivery tests |
 | Python `smtplib` and `poplib` | Passed against the console JAR |
 | Local JavaFX smoke test | Delivery, retrieval, session logs, mailbox refresh and stopping both services passed |
 | Separate 32-client run | One mailbox, 11 timestamps, 32 distinct UIDLs and 32/32 correct bodies |

@@ -70,7 +70,9 @@ public class MailServer {
     private final Consumer<ServerEvent> events;
 
     /**
-     * Creates a server channel manager.
+     * Uses the supplied store without listening to protocol events.
+     * To observe sessions, logs and POP3 deletions, use
+     * {@link #MailServer(Mailboxes, Consumer)}.
      *
      * @param mailboxes user mailboxes manager
      */
@@ -88,7 +90,15 @@ public class MailServer {
         this(new Mailboxes(directory, events), events);
     }
 
-    private MailServer(Mailboxes mailboxes, Consumer<ServerEvent> events) {
+    /**
+     * Uses an existing store and forwards events emitted by both protocol handlers.
+     * The store keeps its own listener for message creation. Pass the same listener
+     * to both constructors to collect all events in one place.
+     *
+     * @param mailboxes existing mailbox store
+     * @param events thread-safe listener for sessions, logs and POP3 deletions
+     */
+    public MailServer(Mailboxes mailboxes, Consumer<ServerEvent> events) {
         this.mailboxes = mailboxes;
         this.events = events;
     }
