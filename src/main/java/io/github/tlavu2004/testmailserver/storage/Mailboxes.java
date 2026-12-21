@@ -20,13 +20,14 @@ import java.io.File;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
-import java.text.SimpleDateFormat;
+import java.time.LocalDateTime;
+import java.time.format.DateTimeFormatter;
 import java.util.Collections;
-import java.util.Date;
 import java.util.Iterator;
 import java.util.List;
 import java.util.Set;
 import java.util.TreeSet;
+import java.util.UUID;
 import java.util.function.Consumer;
 import java.util.stream.Collectors;
 
@@ -45,7 +46,7 @@ import io.github.tlavu2004.testmailserver.event.mailbox.MailboxEventType;
 public class Mailboxes {
 
     private static final Logger logger = LoggerFactory.getLogger(Mailboxes.class);
-    private static final SimpleDateFormat SDF = new SimpleDateFormat("yyyyMMddHHmmssSSS");
+    private static final DateTimeFormatter TIMESTAMP = DateTimeFormatter.ofPattern("yyyyMMddHHmmssSSS");
 
     private final Consumer<? super MailboxEvent> events;
     private volatile boolean redirectToSender;
@@ -126,7 +127,7 @@ public class Mailboxes {
      * @return the set of files in users' mailboxes
      */
     public Set<String> addMessage(String from, List<String> to, File message) {
-        final String fileName = SDF.format(new Date()) + ".msg";
+        final String fileName = TIMESTAMP.format(LocalDateTime.now()) + "-" + UUID.randomUUID() + ".msg";
 
         final Set<String> destinations;
         if (redirectToSender) {
@@ -178,7 +179,7 @@ public class Mailboxes {
     private void copyFile(File source, File dest) {
         try {
             Files.createDirectories(dest.getParentFile().toPath());
-            FileUtils.copyFile(source, dest);
+            Files.copy(source.toPath(), dest.toPath());
         } catch (IOException ex) {
             logger.error("Could not copy file '{}' to '{}': {}", source, dest, ex.getMessage());
             throw new RuntimeException(ex);
