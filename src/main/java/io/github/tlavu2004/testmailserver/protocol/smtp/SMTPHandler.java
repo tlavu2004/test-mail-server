@@ -19,6 +19,8 @@ package io.github.tlavu2004.testmailserver.protocol.smtp;
 import java.io.File;
 import java.io.FileOutputStream;
 import java.io.IOException;
+import java.io.OutputStream;
+import java.nio.file.Files;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Set;
@@ -79,23 +81,33 @@ public class SMTPHandler extends ChannelInboundHandlerAdapter {
         final Channel channel = ctx.channel();
         final String channelId = channel.id().toString();
 
-        // Remove temporary files
         final Attribute<State> attr = channel.attr(AttributeKey.valueOf("state"));
-        final State state = attr.get();
+        final State state = attr.getAndSet(null);
+        try {
+            if (state != null) {
+                discardMessage(state.stream, state.file);
+            }
+        } finally {
+            UIEventBus.post(new SMTPSessionEvent(channelId, SessionEvent.Type.CLOSED));
+        }
+    }
 
-        if (state.file != null && state.file.exists()) {
-            logger.debug("Cleaning temporary files...");
-            try {
-                if (state.file.delete()) {
-                    logger.debug("File '{}' deleted", state.file.getAbsolutePath());
+    static void discardMessage(OutputStream stream, File file) {
+        try {
+            if (stream != null) {
+                stream.close();
+            }
+        } catch (IOException ex) {
+            logger.error("Could not close temporary message '{}'", file, ex);
+        } finally {
+            if (file != null) {
+                try {
+                    Files.deleteIfExists(file.toPath());
+                } catch (IOException | SecurityException ex) {
+                    logger.error("Could not delete temporary message '{}'", file, ex);
                 }
-            } catch (Exception ex) {
-                logger.error("Could not delete file '{}': {}", state.file, ex.getMessage());
             }
         }
-
-        // Notify UI
-        UIEventBus.post(new SMTPSessionEvent(channelId, SessionEvent.Type.CLOSED));
     }
 
     @Override
