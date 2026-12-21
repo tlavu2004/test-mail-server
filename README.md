@@ -5,6 +5,8 @@ The listeners bind to all interfaces. Use an isolated test environment and synth
 
 Architecture guide · [English](docs/architecture/architecture.md) · [Tiếng Việt](docs/architecture/architecture.vi.md)
 
+Possible future improvements · [English](docs/roadmap/server.md) · [Tiếng Việt](docs/roadmap/server.vi.md)
+
 ## Build and run
 
 Install JDK 25 and set `JAVA_HOME` to its installation directory. Run the wrapper
