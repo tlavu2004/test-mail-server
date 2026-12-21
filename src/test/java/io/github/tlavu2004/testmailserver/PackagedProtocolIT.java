@@ -1,0 +1,120 @@
+package io.github.tlavu2004.testmailserver;
+
+import java.io.BufferedReader;
+import java.io.IOException;
+import java.io.InputStreamReader;
+import java.net.ConnectException;
+import java.net.InetSocketAddress;
+import java.net.ServerSocket;
+import java.net.Socket;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.concurrent.TimeUnit;
+
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.Timeout;
+import org.junit.jupiter.api.io.TempDir;
+
+import static java.nio.charset.StandardCharsets.US_ASCII;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.junit.jupiter.api.Assertions.fail;
+
+class PackagedProtocolIT {
+    private static final String USER = "MixedCase@example.com";
+
+    @Test
+    @Timeout(45)
+    void acceptsMixedCaseCommandsAndPreservesMessageCase(@TempDir Path temp) throws Exception {
+        Path mailbox = Files.createDirectory(temp.resolve("mailbox"));
+        int smtp;
+        int pop;
+        try (var first = new ServerSocket(0); var second = new ServerSocket(0)) {
+            smtp = first.getLocalPort();
+            pop = second.getLocalPort();
+        }
+
+        var java = ProcessHandle.current().info().command().orElseThrow();
+        var server = new ProcessBuilder(java, "-jar", System.getProperty("server.jar"),
+                "-c", "-s", Integer.toString(smtp), "-p", Integer.toString(pop), "-m", mailbox.toString())
+                .redirectErrorStream(true).redirectOutput(temp.resolve("server.log").toFile()).start();
+        try {
+            awaitStartup(server, pop);
+            try (var client = new Connection(smtp)) {
+                client.expect("220");
+                client.command("nOoP", "250");
+                client.command("EHLO localhost", "250");
+                client.command("MAIL FROM:<Sender@example.com>", "250");
+                client.command("RCPT TO:<" + USER + ">", "250");
+                client.command("DATA", "354");
+                client.command("Subject: MiXeD\r\n\r\nqUiT\r\n.", "250");
+                client.command("QUIT", "221");
+            }
+            // Compare actual directory names even on case-insensitive filesystems.
+            try (var entries = Files.list(mailbox)) {
+                assertTrue(entries.anyMatch(path -> USER.equals(path.getFileName().toString())));
+            }
+            try (var inbox = new Connection(pop)) {
+                inbox.expect("+OK");
+                inbox.command("uSeR " + USER, "+OK");
+                inbox.command("pass Test", "+OK");
+                inbox.command("STAT", "+OK 1 ");
+                inbox.command("RETR 1", "+OK");
+                assertEquals("Subject: MiXeD", inbox.reader.readLine());
+                assertEquals("", inbox.reader.readLine());
+                assertEquals("qUiT", inbox.reader.readLine());
+                assertEquals(".", inbox.reader.readLine());
+                inbox.command("QUIT", "+OK");
+            }
+        } catch (Exception | AssertionError failure) {
+            failure.addSuppressed(new AssertionError(new String(Files.readAllBytes(temp.resolve("server.log")), US_ASCII)));
+            throw failure;
+        } finally {
+            server.destroy();
+            if (!server.waitFor(5, TimeUnit.SECONDS)) {
+                server.destroyForcibly().waitFor();
+            }
+        }
+    }
+
+    private static void awaitStartup(Process server, int port) throws Exception {
+        long start = System.nanoTime();
+        while (System.nanoTime() - start < TimeUnit.SECONDS.toNanos(15)) {
+            assertTrue(server.isAlive(), "Console server exited during startup");
+            try (var probe = new Connection(port)) {
+                probe.expect("+OK");
+                probe.command("QUIT", "+OK");
+                return;
+            } catch (ConnectException starting) {
+                Thread.sleep(100);
+            }
+        }
+        fail("POP3 did not start within 15 seconds");
+    }
+
+    private static final class Connection implements AutoCloseable {
+        private final Socket socket = new Socket();
+        private final BufferedReader reader;
+
+        Connection(int port) throws IOException {
+            socket.connect(new InetSocketAddress("127.0.0.1", port), 2000);
+            socket.setSoTimeout(5000);
+            reader = new BufferedReader(new InputStreamReader(socket.getInputStream(), US_ASCII));
+        }
+
+        void command(String text, String expected) throws IOException {
+            socket.getOutputStream().write((text + "\r\n").getBytes(US_ASCII));
+            expect(expected);
+        }
+
+        void expect(String prefix) throws IOException {
+            String reply = reader.readLine();
+            assertTrue(reply != null && reply.startsWith(prefix), "Expected " + prefix + ", got " + reply);
+        }
+
+        @Override
+        public void close() throws IOException {
+            socket.close();
+        }
+    }
+}

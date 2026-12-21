@@ -1,12 +1,12 @@
-/**
- * Copyright 2018 (c) Eugene Khrustalev
- * <p>
+/*
+ * Copyright 2024 (c) Truong Le Anh Vu
+ *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
  * You may obtain a copy of the License at
- * <p>
+ *
  * http://www.apache.org/licenses/LICENSE-2.0
- * <p>
+ *
  * Unless required by applicable law or agreed to in writing, software
  * distributed under the License is distributed on an "AS IS" BASIS,
  * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
@@ -18,6 +18,7 @@ package io.github.tlavu2004.testmailserver;
 
 import java.io.File;
 import java.net.InetSocketAddress;
+import java.util.function.Consumer;
 
 import io.netty.bootstrap.ServerBootstrap;
 import io.netty.channel.Channel;
@@ -40,46 +41,86 @@ import org.apache.commons.cli.help.HelpFormatter;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
+import io.github.tlavu2004.testmailserver.event.ServerEvent;
 import io.github.tlavu2004.testmailserver.network.DaemonEventLoopGroup;
 import io.github.tlavu2004.testmailserver.protocol.pop3.POP3Handler;
 import io.github.tlavu2004.testmailserver.protocol.smtp.SMTPHandler;
 import io.github.tlavu2004.testmailserver.storage.Mailboxes;
 import io.github.tlavu2004.testmailserver.ui.application.Application;
+import io.github.tlavu2004.testmailserver.ui.event.UIEventBus;
 
 /**
  * Mail server.
  *
- * @author <a href="mailto:eugene.khrustalev@gmail.com">Eugene Khrustalev</a>
+ * @author <a href="mailto:truongleanhvu20052004@gmail.com">Truong Le Anh Vu</a>
  */
 public class MailServer {
 
     private static final Logger logger = LoggerFactory.getLogger(MailServer.class);
-    static MailServer INSTANCE; // package visible for testing purpose
+    private static MailServer INSTANCE; // Shared only by the desktop launcher and JavaFX panes.
     //
     private final EventLoopGroup bossGroup = new DaemonEventLoopGroup("listener-");
     private final EventLoopGroup workerGroup = new DaemonEventLoopGroup("worker-");
     private final Mailboxes mailboxes;
+    private volatile boolean redirectToSender;
     //
     private int smtpPort = 2500;
     private Channel smtpChannel;
     private int pop3Port = 1100;
     private Channel pop3Channel;
-    /**
-     * {@code true} if all incoming SMTP messages must be redirected to the senders mailbox.
-     */
-    private boolean redirectToSender;
+    private final Consumer<ServerEvent> events;
 
     /**
-     * Creates a server channel manager.
+     * Uses the supplied store without listening to protocol events.
+     * To observe sessions, logs and POP3 deletions, use
+     * {@link #MailServer(Mailboxes, Consumer)}.
      *
      * @param mailboxes user mailboxes manager
      */
     public MailServer(Mailboxes mailboxes) {
+        this(mailboxes, event -> { });
+    }
+
+    /**
+     * Routes both mailbox and session notifications to one per-server listener.
+     *
+     * @param directory storage root
+     * @param events thread-safe listener invoked on network worker threads
+     */
+    public MailServer(File directory, Consumer<ServerEvent> events) {
+        this(new Mailboxes(directory, events), events);
+    }
+
+    /**
+     * Uses an existing store and forwards events emitted by both protocol handlers.
+     * The store keeps its own listener for message creation. Pass the same listener
+     * to both constructors to collect all events in one place.
+     *
+     * @param mailboxes existing mailbox store
+     * @param events thread-safe listener for sessions, logs and POP3 deletions
+     */
+    public MailServer(Mailboxes mailboxes, Consumer<ServerEvent> events) {
         this.mailboxes = mailboxes;
+        this.events = events;
     }
 
     public static MailServer getInstance() {
         return INSTANCE;
+    }
+
+    private static Options createOptions(File mailboxesDir) {
+        final Options options = new Options();
+        options.addOption("h", "help", false, "This help");
+        options.addOption("s", "smtp-port", true,
+            "SMTP port to listen to");
+        options.addOption("sr", "smtp-redirect", false,
+            "Redirect all incoming messages to sender");
+        options.addOption("p", "pop3-port", true,
+            "POP3 port to listen to");
+        options.addOption("c", "console", false, "Start application in console mode with no GUI");
+        options.addOption("m", "mail-dir", true,
+            "Directory to store mailboxes. Default is " + mailboxesDir.getPath());
+        return options;
     }
 
     /**
@@ -93,17 +134,7 @@ public class MailServer {
             System.getProperty("user.dir", System.getProperty("user.home")), ".test-mail-server");
 
         // Parse command line arguments
-        final Options options = new Options();
-        options.addOption("h", "help", false, "This help");
-        options.addOption("s", "smtp-port", true,
-            "SMTP port to listen to");
-        options.addOption("sr", "smtp-redirect", false,
-            "Redirect all incoming messages to sender");
-        options.addOption("p", "pop3-port", true,
-            "POP3 port to listen to");
-        options.addOption("c", "console", false, "Start application in console mode with no GUI");
-        options.addOption("m", "mail-dir", true,
-            "Directory to store mailboxes. Default is " + mailboxesDir.getPath());
+        final Options options = createOptions(mailboxesDir);
 
         final CommandLine cmdLine;
         try {
@@ -125,36 +156,38 @@ public class MailServer {
                 return;
             }
         }
-        INSTANCE = new MailServer(new Mailboxes(mailboxesDir));
-        INSTANCE.redirectToSender = cmdLine.hasOption("sr");
+        final Consumer<ServerEvent> events = cmdLine.hasOption("c") ? event -> { } : UIEventBus::post;
+        final MailServer server = new MailServer(mailboxesDir, events);
+        server.setRedirectToSender(cmdLine.hasOption("sr"));
 
-        int port = Integer.valueOf(cmdLine.getOptionValue("s", "0"));
+        int port = Integer.parseInt(cmdLine.getOptionValue("s", "0"));
         if (port > 0) {
-            INSTANCE.startSMTP(port);
+            server.startSMTP(port);
         }
 
-        port = Integer.valueOf(cmdLine.getOptionValue("p", "0"));
+        port = Integer.parseInt(cmdLine.getOptionValue("p", "0"));
         if (port > 0) {
-            INSTANCE.startPOP3(port);
+            server.startPOP3(port);
         }
 
-        if (INSTANCE.smtpChannel == null && INSTANCE.pop3Channel == null && cmdLine.hasOption("c")) {
+        if (server.smtpChannel == null && server.pop3Channel == null && cmdLine.hasOption("c")) {
             HelpFormatter.builder().get().printHelp("test-mail-server", null, options, null, true);
             return;
         }
 
         if (!cmdLine.hasOption("c")) {
             // Start the GUI
+            INSTANCE = server;
             Application.launch(Application.class, args);
         } else {
             // Add shutdown hook
-            Runtime.getRuntime().addShutdownHook(new Thread(INSTANCE::shutdown));
+            Runtime.getRuntime().addShutdownHook(new Thread(server::shutdown));
             // Wait for channels
-            if (INSTANCE.smtpChannel != null) {
-                INSTANCE.smtpChannel.closeFuture().sync();
+            if (server.smtpChannel != null) {
+                server.smtpChannel.closeFuture().sync();
             }
-            if (INSTANCE.pop3Channel != null) {
-                INSTANCE.pop3Channel.closeFuture().sync();
+            if (server.pop3Channel != null) {
+                server.pop3Channel.closeFuture().sync();
             }
         }
     }
@@ -174,12 +207,11 @@ public class MailServer {
      * @param port port to listen to
      * @throws Exception if any
      */
-    public Channel startSMTP(int port) throws Exception {
+    public void startSMTP(int port) throws Exception {
         stopSMTP();
         logger.info("Starting SMTP server on port {}...", port);
-        smtpChannel = startChannel(port, new SMTPHandler());
+        smtpChannel = startChannel(port, new SMTPHandler(mailboxes, events, this::isRedirectToSender));
         smtpPort = ((InetSocketAddress) smtpChannel.localAddress()).getPort();
-        return smtpChannel;
     }
 
     /**
@@ -212,12 +244,11 @@ public class MailServer {
      * @param port port to listen to
      * @throws Exception if any
      */
-    public Channel startPOP3(int port) throws Exception {
+    public void startPOP3(int port) throws Exception {
         stopPOP3();
         logger.info("Starting POP3 server on port {}...", port);
-        pop3Channel = startChannel(port, new POP3Handler());
+        pop3Channel = startChannel(port, new POP3Handler(mailboxes, events));
         pop3Port = ((InetSocketAddress) pop3Channel.localAddress()).getPort();
-        return pop3Channel;
     }
 
     /**
@@ -277,17 +308,17 @@ public class MailServer {
             .channel(NioServerSocketChannel.class)
             .childHandler(new ChannelInitializer<SocketChannel>() {
                 @Override
-                protected void initChannel(SocketChannel channel) throws Exception {
+                protected void initChannel(SocketChannel channel) {
                     // Keep alive timeout
                     channel.pipeline().addLast("keepAliveHandler",
                         new IdleStateHandler(60, 30, 0));
-                    // Line delimeter based decoder
+                    // Decode delimiter-separated lines
                     channel.pipeline().addLast("frameDecoder",
                         new DelimiterBasedFrameDecoder(16384, Delimiters.lineDelimiter()));
                     // String decoder
                     channel.pipeline().addLast("stringDecoder",
                         new StringDecoder(CharsetUtil.US_ASCII));
-                    // Line delimeter based decoder
+                    // Encode outgoing strings
                     channel.pipeline().addLast("stringEncoder", new StringEncoder(CharsetUtil.US_ASCII));
                     // Protocol handler
                     channel.pipeline().addLast(handler);
