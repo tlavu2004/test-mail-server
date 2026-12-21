@@ -1,6 +1,6 @@
 # test-mail-server
 
-A Java SMTP and POP3 server for local testing, forked from [Eugene Khrustalev’s test-mail-server](https://github.com/eugenehr/test-mail-server).
+A Java SMTP and POP3 server for local testing, maintained by [Truong Le Anh Vu](https://github.com/tlavu2004).
 The listeners bind to all interfaces. Use an isolated test environment and synthetic mail.
 
 ## Build and run
@@ -97,11 +97,6 @@ Shows a list of POP3 transactions and its details.
 
 Shows a list of user's mailboxes, messages in mailboxes and message's bodies.
 
-
-### Erlang version
-
-An [Erlang&trade;-based version](https://github.com/eugenehr/testmailsrv) is also available.
-
 ## License
 
-Original work copyright 2018 Eugene Khrustalev. This fork retains the [Apache License, Version 2.0](LICENSE).
+[Original work](https://github.com/eugenehr/test-mail-server) copyright 2018–2020 Eugene Khrustalev. Fork modifications copyright 2024 Truong Le Anh Vu. This fork retains the [Apache License, Version 2.0](LICENSE).

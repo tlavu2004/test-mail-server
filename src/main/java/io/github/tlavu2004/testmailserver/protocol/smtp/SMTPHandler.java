@@ -1,12 +1,12 @@
-/**
- * Copyright 2018-2020 (c) Eugene Khrustalev.
- * <p>
+/*
+ * Copyright 2024 (c) Truong Le Anh Vu
+ *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
  * You may obtain a copy of the License at
- * <p>
+ *
  * http://www.apache.org/licenses/LICENSE-2.0
- * <p>
+ *
  * Unless required by applicable law or agreed to in writing, software
  * distributed under the License is distributed on an "AS IS" BASIS,
  * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
@@ -19,7 +19,8 @@ package io.github.tlavu2004.testmailserver.protocol.smtp;
 import java.io.File;
 import java.io.FileOutputStream;
 import java.io.IOException;
-import java.io.Serializable;
+import java.io.OutputStream;
+import java.nio.file.Files;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Set;
@@ -47,7 +48,7 @@ import io.github.tlavu2004.testmailserver.ui.event.UIEventBus;
 /**
  * SMTP server handler.
  *
- * @author <a href="mailto:eugene.khrustalev@gmail.com">Eugene Khrustalev</a>
+ * @author <a href="mailto:truongleanhvu20052004@gmail.com">Truong Le Anh Vu</a>
  */
 @Sharable
 public class SMTPHandler extends ChannelInboundHandlerAdapter {
@@ -56,7 +57,7 @@ public class SMTPHandler extends ChannelInboundHandlerAdapter {
     private static final Pattern RCPT_PATTERN = Pattern.compile("^.*<([^>]+)>$");
 
     @Override
-    public void channelRegistered(ChannelHandlerContext ctx) throws Exception {
+    public void channelRegistered(ChannelHandlerContext ctx) {
         final Channel channel = ctx.channel();
         logger.info("Client connected: {}", channel.remoteAddress());
 
@@ -74,35 +75,44 @@ public class SMTPHandler extends ChannelInboundHandlerAdapter {
     }
 
     @Override
-    public void channelUnregistered(ChannelHandlerContext ctx) throws Exception {
+    public void channelUnregistered(ChannelHandlerContext ctx) {
         logger.info("Client disconnected: {}", ctx.channel().remoteAddress());
 
         final Channel channel = ctx.channel();
         final String channelId = channel.id().toString();
 
-        // Remove temporary files
         final Attribute<State> attr = channel.attr(AttributeKey.valueOf("state"));
-        final State state = attr.get();
+        final State state = attr.getAndSet(null);
+        try {
+            if (state != null) {
+                discardMessage(state.stream, state.file);
+            }
+        } finally {
+            UIEventBus.post(new SMTPSessionEvent(channelId, SessionEvent.Type.CLOSED));
+        }
+    }
 
-        if (state.file != null && state.file.exists()) {
-            logger.debug("Cleaning temporary files...");
-            try {
-                if (state.file.delete()) {
-                    logger.debug("File '{}' deleted", state.file.getAbsolutePath());
+    static void discardMessage(OutputStream stream, File file) {
+        try {
+            if (stream != null) {
+                stream.close();
+            }
+        } catch (IOException ex) {
+            logger.error("Could not close temporary message '{}'", file, ex);
+        } finally {
+            if (file != null) {
+                try {
+                    Files.deleteIfExists(file.toPath());
+                } catch (IOException | SecurityException ex) {
+                    logger.error("Could not delete temporary message '{}'", file, ex);
                 }
-            } catch (Exception ex) {
-                logger.error("Could not delete file '{}': {}", state.file.getAbsolutePath(), ex.getMessage());
             }
         }
-
-        // Notify UI
-        UIEventBus.post(new SMTPSessionEvent(channelId, SessionEvent.Type.CLOSED));
     }
 
     @Override
-    public void userEventTriggered(ChannelHandlerContext ctx, Object event) throws Exception {
-        if (event instanceof IdleStateEvent) {
-            IdleStateEvent idleStateEvent = (IdleStateEvent) event;
+    public void userEventTriggered(ChannelHandlerContext ctx, Object event) {
+        if (event instanceof IdleStateEvent idleStateEvent) {
             if (idleStateEvent.state() == IdleState.READER_IDLE) {
                 logger.info("Closing client connection {} because Keep-Alive timeout has expired",
                     ctx.channel().remoteAddress());
@@ -118,7 +128,7 @@ public class SMTPHandler extends ChannelInboundHandlerAdapter {
     }
 
     @Override
-    public void channelRead(ChannelHandlerContext ctx, Object msg) throws Exception {
+    public void channelRead(ChannelHandlerContext ctx, Object msg) {
         final Channel channel = ctx.channel();
         final String channelId = channel.id().toString();
         logger.debug("<<: {}", msg);
@@ -203,7 +213,7 @@ public class SMTPHandler extends ChannelInboundHandlerAdapter {
     /**
      * SMTP session state.
      */
-    private static class State implements Serializable {
+    private static class State {
         private final List<String> to = new ArrayList<>();
         private String from;
         private File file;
@@ -223,7 +233,7 @@ public class SMTPHandler extends ChannelInboundHandlerAdapter {
                 }
                 stream.write(message.getBytes());
             } catch (IOException ex) {
-                logger.error("Could not write data to file '{}': {}", file.getAbsolutePath(), ex.getMessage());
+                logger.error("Could not write data to file '{}': {}", file, ex.getMessage());
                 throw new RuntimeException(ex);
             }
         }
@@ -238,7 +248,7 @@ public class SMTPHandler extends ChannelInboundHandlerAdapter {
                 try {
                     stream.close();
                 } catch (IOException ex) {
-                    logger.error("Could not close file '{}': {}", file.getAbsolutePath(), ex.getMessage());
+                    logger.error("Could not close file '{}': {}", file, ex.getMessage());
                     throw new RuntimeException(ex);
                 }
             }

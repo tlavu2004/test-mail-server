@@ -1,12 +1,12 @@
-/**
- * Copyright 2018 (c) Eugene Khrustalev
- * <p>
+/*
+ * Copyright 2024 (c) Truong Le Anh Vu
+ *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
  * You may obtain a copy of the License at
- * <p>
+ *
  * http://www.apache.org/licenses/LICENSE-2.0
- * <p>
+ *
  * Unless required by applicable law or agreed to in writing, software
  * distributed under the License is distributed on an "AS IS" BASIS,
  * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
@@ -17,13 +17,10 @@
 package io.github.tlavu2004.testmailserver.ui.pane;
 
 import com.google.common.eventbus.Subscribe;
-import io.netty.channel.Channel;
 import javafx.scene.control.CheckBox;
 import javafx.scene.control.Label;
 import javafx.scene.control.Tooltip;
 import javafx.scene.layout.Region;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
 
 import io.github.tlavu2004.testmailserver.MailServer;
 import io.github.tlavu2004.testmailserver.event.session.SessionEvent;
@@ -33,14 +30,12 @@ import io.github.tlavu2004.testmailserver.event.smtp.SMTPSessionLogEvent;
 /**
  * SMTP server pane.
  *
- * @author <a href="mailto:eugene.khrustalev@gmail.com">Eugene Khrustalev</a>
+ * @author <a href="mailto:truongleanhvu20052004@gmail.com">Truong Le Anh Vu</a>
  */
-public class SMTPPane extends ServerPane {
-
-    private static final Logger logger = LoggerFactory.getLogger(SMTPPane.class);
+public final class SMTPPane extends ServerPane {
 
     /**
-     * Creates a SMTP server pane.
+     * Creates an SMTP server pane.
      */
     public SMTPPane() {
         startedProperty.setValue(MailServer.getInstance().isSMTPStarted());
@@ -49,7 +44,7 @@ public class SMTPPane extends ServerPane {
         CheckBox redirectToSender = new CheckBox();
         redirectToSender.setTooltip(new Tooltip(getString("redirectToSender.tooltip")));
         redirectToSender.setSelected(MailServer.getInstance().isRedirectToSender());
-        redirectToSender.selectedProperty().addListener((observable, oldValue, newValue) ->
+        redirectToSender.selectedProperty().addListener((_, _, newValue) ->
             MailServer.getInstance().setRedirectToSender(newValue));
 
         Label redirectToSenderTitle = new Label(getString("redirectToSender.title"));
@@ -64,11 +59,11 @@ public class SMTPPane extends ServerPane {
     /**
      * Starts the server.
      *
-     * @param port TPC port to listen to
+     * @param port TCP port to listen to
      */
     @Override
-    protected Channel startServer(int port) throws Exception {
-        return MailServer.getInstance().startSMTP(port);
+    protected void startServer(int port) throws Exception {
+        MailServer.getInstance().startSMTP(port);
     }
 
     /**
@@ -80,7 +75,7 @@ public class SMTPPane extends ServerPane {
     }
 
     /**
-     * SMTPSession CREATED and CLOSED events listener.
+     * Handles session creation and closure.
      *
      * @param event the event
      */
@@ -94,7 +89,7 @@ public class SMTPPane extends ServerPane {
     }
 
     /**
-     * SMTPSession message events listener.
+     * Handles session log messages.
      *
      * @param event the event
      */
