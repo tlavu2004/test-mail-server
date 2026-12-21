@@ -16,8 +16,6 @@
 
 package io.github.tlavu2004.testmailserver.network;
 
-import java.util.concurrent.ThreadFactory;
-
 import io.netty.channel.MultiThreadIoEventLoopGroup;
 import io.netty.channel.nio.NioIoHandler;
 
@@ -34,24 +32,6 @@ public class DaemonEventLoopGroup extends MultiThreadIoEventLoopGroup {
      * @param namePrefix threads name prefix
      */
     public DaemonEventLoopGroup(String namePrefix) {
-        super(0, new DaemonThreadFactory(namePrefix), NioIoHandler.newFactory());
-    }
-
-    private static class DaemonThreadFactory implements ThreadFactory {
-
-        private final String namePrefix;
-        private int counter;
-
-        public DaemonThreadFactory(String namePrefix) {
-            this.namePrefix = namePrefix;
-        }
-
-        @Override
-        public Thread newThread(Runnable runnable) {
-            final Thread thread = new Thread(runnable);
-            thread.setDaemon(true);
-            thread.setName(namePrefix + (counter++));
-            return thread;
-        }
+        super(0, Thread.ofPlatform().daemon().name(namePrefix, 0).factory(), NioIoHandler.newFactory());
     }
 }

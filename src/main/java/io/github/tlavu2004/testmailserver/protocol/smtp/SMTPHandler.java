@@ -55,7 +55,7 @@ public class SMTPHandler extends ChannelInboundHandlerAdapter {
     private static final Pattern RCPT_PATTERN = Pattern.compile("^.*<([^>]+)>$");
 
     @Override
-    public void channelRegistered(ChannelHandlerContext ctx) throws Exception {
+    public void channelRegistered(ChannelHandlerContext ctx) {
         final Channel channel = ctx.channel();
         logger.info("Client connected: {}", channel.remoteAddress());
 
@@ -73,7 +73,7 @@ public class SMTPHandler extends ChannelInboundHandlerAdapter {
     }
 
     @Override
-    public void channelUnregistered(ChannelHandlerContext ctx) throws Exception {
+    public void channelUnregistered(ChannelHandlerContext ctx) {
         logger.info("Client disconnected: {}", ctx.channel().remoteAddress());
 
         final Channel channel = ctx.channel();
@@ -99,9 +99,8 @@ public class SMTPHandler extends ChannelInboundHandlerAdapter {
     }
 
     @Override
-    public void userEventTriggered(ChannelHandlerContext ctx, Object event) throws Exception {
-        if (event instanceof IdleStateEvent) {
-            IdleStateEvent idleStateEvent = (IdleStateEvent) event;
+    public void userEventTriggered(ChannelHandlerContext ctx, Object event) {
+        if (event instanceof IdleStateEvent idleStateEvent) {
             if (idleStateEvent.state() == IdleState.READER_IDLE) {
                 logger.info("Closing client connection {} because Keep-Alive timeout has expired",
                     ctx.channel().remoteAddress());
@@ -117,7 +116,7 @@ public class SMTPHandler extends ChannelInboundHandlerAdapter {
     }
 
     @Override
-    public void channelRead(ChannelHandlerContext ctx, Object msg) throws Exception {
+    public void channelRead(ChannelHandlerContext ctx, Object msg) {
         final Channel channel = ctx.channel();
         final String channelId = channel.id().toString();
         logger.debug("<<: {}", msg);
