@@ -9,9 +9,12 @@ import java.net.ServerSocket;
 import java.net.Socket;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.concurrent.TimeUnit;
 
-import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.junit.jupiter.api.Timeout;
 import org.junit.jupiter.api.io.TempDir;
 
@@ -23,9 +26,10 @@ import static org.junit.jupiter.api.Assertions.fail;
 class PackagedProtocolIT {
     private static final String USER = "MixedCase@example.com";
 
-    @Test
+    @ParameterizedTest
+    @ValueSource(strings = {"", "-l vi", "--language ru", "--language en"})
     @Timeout(45)
-    void acceptsMixedCaseCommandsAndPreservesMessageCase(@TempDir Path temp) throws Exception {
+    void acceptsMixedCaseCommandsAndPreservesMessageCase(String language, @TempDir Path temp) throws Exception {
         Path mailbox = Files.createDirectory(temp.resolve("mailbox"));
         int smtp;
         int pop;
@@ -35,8 +39,12 @@ class PackagedProtocolIT {
         }
 
         var java = ProcessHandle.current().info().command().orElseThrow();
-        var server = new ProcessBuilder(java, "-jar", System.getProperty("server.jar"),
-                "-c", "-s", Integer.toString(smtp), "-p", Integer.toString(pop), "-m", mailbox.toString())
+        var args = new ArrayList<>(List.of(java, "-Duser.language=vi", "-jar", System.getProperty("server.jar"),
+                "-c", "-s", Integer.toString(smtp), "-p", Integer.toString(pop), "-m", mailbox.toString()));
+        if (!language.isEmpty()) {
+            args.addAll(List.of(language.split(" ")));
+        }
+        var server = new ProcessBuilder(args)
                 .redirectErrorStream(true).redirectOutput(temp.resolve("server.log").toFile()).start();
         try {
             awaitStartup(server, pop);

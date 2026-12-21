@@ -45,4 +45,22 @@ class I18nTest {
         assertEquals("Test Mail Server", I18n.get("app.title", Locale.forLanguageTag("zz-ZZ")));
         assertThrows(MissingResourceException.class, () -> I18n.get("unknown.key"));
     }
+
+    @Test
+    void explicitLanguageOverridesOnlyDesktopMessages() {
+        Locale original = Locale.getDefault();
+        try {
+            I18n.selectLanguage("VI");
+            assertEquals("Đóng", I18n.get("server.error.close"));
+            I18n.selectLanguage("ru");
+            assertEquals("Закрыть", I18n.get("server.error.close"));
+            I18n.selectLanguage("en");
+            assertEquals("Close", I18n.get("server.error.close"));
+            assertThrows(IllegalArgumentException.class, () -> I18n.selectLanguage("zz"));
+            assertEquals(original, Locale.getDefault());
+        } finally {
+            I18n.selectLanguage(null);
+        }
+        assertEquals(I18n.get("app.title", original), I18n.get("app.title"));
+    }
 }
