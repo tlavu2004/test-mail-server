@@ -24,6 +24,7 @@ import java.nio.file.Files;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Set;
+import java.util.function.BooleanSupplier;
 import java.util.function.Consumer;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
@@ -59,8 +60,14 @@ public class SMTPHandler extends ChannelInboundHandlerAdapter {
 
     private final Mailboxes mailboxes;
     private final Consumer<ServerEvent> events;
+    private final BooleanSupplier redirectToSender;
 
     public SMTPHandler(Mailboxes mailboxes, Consumer<ServerEvent> events) {
+        this(mailboxes, events, () -> false);
+    }
+
+    public SMTPHandler(Mailboxes mailboxes, Consumer<ServerEvent> events, BooleanSupplier redirectToSender) {
+        this.redirectToSender = redirectToSender;
         this.mailboxes = mailboxes;
         this.events = events;
     }
@@ -157,7 +164,7 @@ public class SMTPHandler extends ChannelInboundHandlerAdapter {
                 final long length = state.close();
                 if (state.file != null) {
                     final Set<String> files = mailboxes
-                        .addMessage(state.from, state.to, state.file);
+                        .addMessage(state.from, state.to, state.file, redirectToSender.getAsBoolean());
                     logger.info("Message saved to {}", files);
                 }
                 response = "250 " + length + " bytes accepted\r\n";

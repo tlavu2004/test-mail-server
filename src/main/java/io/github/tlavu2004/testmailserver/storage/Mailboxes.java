@@ -52,7 +52,6 @@ public class Mailboxes {
     private static final DateTimeFormatter TIMESTAMP = DateTimeFormatter.ofPattern("yyyyMMddHHmmssSSS");
 
     private final Consumer<? super MailboxEvent> events;
-    private volatile boolean redirectToSender;
     private final File root;
 
     /**
@@ -67,14 +66,6 @@ public class Mailboxes {
     public Mailboxes(File root, Consumer<? super MailboxEvent> events) {
         this.events = events;
         this.root = root;
-    }
-
-    public boolean isRedirectToSender() {
-        return redirectToSender;
-    }
-
-    public void setRedirectToSender(boolean redirectToSender) {
-        this.redirectToSender = redirectToSender;
     }
 
     public File getRoot() {
@@ -130,6 +121,19 @@ public class Mailboxes {
      * @return the set of files in users' mailboxes
      */
     public Set<String> addMessage(String from, List<String> to, File message) {
+        return addMessage(from, to, message, false);
+    }
+
+    /**
+     * Delivers one message using the routing decision supplied by the caller.
+     *
+     * @param from message sender
+     * @param to message recipients
+     * @param message message file
+     * @param redirectToSender deliver only to the sender for this message
+     * @return paths of the delivered copies
+     */
+    public Set<String> addMessage(String from, List<String> to, File message, boolean redirectToSender) {
         final String fileName = TIMESTAMP.format(LocalDateTime.now()) + "-" + UUID.randomUUID() + ".msg";
 
         final Set<String> destinations;

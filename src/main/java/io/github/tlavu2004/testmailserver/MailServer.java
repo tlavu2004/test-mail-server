@@ -62,6 +62,7 @@ public class MailServer {
     private final EventLoopGroup bossGroup = new DaemonEventLoopGroup("listener-");
     private final EventLoopGroup workerGroup = new DaemonEventLoopGroup("worker-");
     private final Mailboxes mailboxes;
+    private volatile boolean redirectToSender;
     //
     private int smtpPort = 2500;
     private Channel smtpChannel;
@@ -209,7 +210,7 @@ public class MailServer {
     public void startSMTP(int port) throws Exception {
         stopSMTP();
         logger.info("Starting SMTP server on port {}...", port);
-        smtpChannel = startChannel(port, new SMTPHandler(mailboxes, events));
+        smtpChannel = startChannel(port, new SMTPHandler(mailboxes, events, this::isRedirectToSender));
         smtpPort = ((InetSocketAddress) smtpChannel.localAddress()).getPort();
     }
 
@@ -272,11 +273,11 @@ public class MailServer {
     }
 
     public boolean isRedirectToSender() {
-        return mailboxes.isRedirectToSender();
+        return redirectToSender;
     }
 
     public void setRedirectToSender(boolean redirectToSender) {
-        mailboxes.setRedirectToSender(redirectToSender);
+        this.redirectToSender = redirectToSender;
     }
 
     public Mailboxes getMailboxes() {

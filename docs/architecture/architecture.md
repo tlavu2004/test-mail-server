@@ -52,11 +52,11 @@ Suppose server A uses `a/` and server B uses `b/`. Even if both have a user name
 ```diff
 - new SMTPHandler();
 - new POP3Handler();
-+ new SMTPHandler(mailboxes, events);
++ new SMTPHandler(mailboxes, events, this::isRedirectToSender);
 + new POP3Handler(mailboxes, events);
 
 - MailServer.getInstance().getMailboxes().addMessage(state.from, state.to, state.file);
-+ mailboxes.addMessage(state.from, state.to, state.file);
++ mailboxes.addMessage(state.from, state.to, state.file, redirectToSender.getAsBoolean());
 ```
 
 
@@ -64,14 +64,16 @@ Suppose server A uses `a/` and server B uses `b/`. Even if both have a user name
 ```java
 private final Mailboxes mailboxes;
 private final Consumer<ServerEvent> events;
+private final BooleanSupplier redirectToSender;
 
-public SMTPHandler(Mailboxes mailboxes, Consumer<ServerEvent> events) {
+public SMTPHandler(Mailboxes mailboxes, Consumer<ServerEvent> events, BooleanSupplier redirectToSender) {
+    this.redirectToSender = redirectToSender;
     this.mailboxes = mailboxes;
     this.events = events;
 }
 ```
 
-The `final` references stay fixed for the handler’s lifetime. The store itself still changes as mail arrives. The constructor documents the two required collaborators without a DI framework. Changing console startup can leave SMTP and POP3 command processing untouched.
+The `final` references stay fixed for the handler’s lifetime. The store itself still changes as mail arrives. The constructor documents the dependencies without a DI framework. Changing console startup can leave SMTP and POP3 command processing untouched.
 
 ### Server lifetime in a test
 
@@ -103,28 +105,22 @@ Port `0` lets the OS choose an available port. Pass the actual ports to the clie
 
 **Before.** Storage called back into the global server to read `redirectToSender`. A change in one test could affect another.
 
-**After.** `Mailboxes` owns a `volatile` flag. The getter and setter on `MailServer` delegate to its store. A change from the GUI becomes visible to the SMTP worker on its next read. `addMessage` makes the routing decision when selecting destinations. Later changes do not move stored mail.
-
-With independent stores, A can redirect the message back to An while B delivers it to Bình as addressed.
-
-```diff
-- if (MailServer.getInstance().isRedirectToSender()) {
-+ if (redirectToSender) {
-```
-
-
+**After.** Each `MailServer` owns a flag. Putting it on the store would couple two servers using the same `Mailboxes` instance. A `volatile` write makes an update visible across threads but cannot isolate two configurations that share one variable.
 
 ```java
-// Mailboxes
+// MailServer
 private volatile boolean redirectToSender;
 
-// MailServer
-public void setRedirectToSender(boolean redirectToSender) {
-    mailboxes.setRedirectToSender(redirectToSender);
-}
+// startSMTP
+new SMTPHandler(mailboxes, events, this::isRedirectToSender);
+
+// SMTPHandler
+mailboxes.addMessage(state.from, state.to, state.file, redirectToSender.getAsBoolean());
 ```
 
-This is delegation. GUI code keeps calling the existing setter while the store chooses destinations. `volatile` provides visibility across threads without locking the entire delivery. Two servers sharing one `Mailboxes` object also share the flag. Two stores pointing at one directory have separate flags but share files.
+The `BooleanSupplier` reads the server setting at the end of `DATA`. Passing a boolean at startup would freeze the initial checkbox value. Each delivery reads the flag once, so later changes cannot affect copies in progress. The two-argument SMTP constructor and three-argument `addMessage` default to the addressed recipients.
+
+Let A and B share one store. With redirect enabled on A, a message from An through A returns to An while a message through B reaches Bình. Swap the flags and send again to reverse the results. Both servers still share files and the store’s creation listener.
 
 ## 3. Why can the console ignore JavaFX?
 
@@ -264,7 +260,7 @@ The diagram shows one possible interleaving. POP3 may see the message after rena
 
 | Test | What to look for |
 | --- | --- |
-| `ServerIsolationTest` | Two servers route independently and receive only their own events. |
+| `ServerIsolationTest` | Verify listener routing and swap redirect settings across two running SMTP servers sharing a store. |
 | `ConcurrentDeliveryTest` | 16 SMTP connections wait at a barrier before the final DATA dot. Assertions check distinct filenames, contents and event counts. |
 | `AtomicDeliveryTest` | Pause after the headers, query a real POP3 server, resume and sign in again. A second test forces a copy failure and checks for leftover files and notifications. |
 
@@ -291,7 +287,7 @@ Recorded PR #6 results on Windows with JDK 25 and JavaFX 25.
 
 | Check | Result |
 | --- | --- |
-| Maven `verify` | 9/9 JUnit passed. One integration, three SMTP cleanup, two isolation and listener, one concurrent delivery and two atomic delivery tests |
+| Maven `verify` | 10/10 JUnit passed. One integration, three SMTP cleanup, three isolation and listener, one concurrent delivery and two atomic delivery tests |
 | Python `smtplib` and `poplib` | Passed against the console JAR |
 | Local JavaFX smoke test | Delivery, retrieval, session logs, mailbox refresh and stopping both services passed |
 | Separate 32-client run | One mailbox, 11 timestamps, 32 distinct UIDLs and 32/32 correct bodies |
@@ -305,7 +301,7 @@ The last two checks ran separately from Maven. Just 11 timestamps for 32 message
 3. [MailServer.java](../../src/main/java/io/github/tlavu2004/testmailserver/MailServer.java) — Compare the public constructors. Which forwards events from both handlers and storage?
 4. [SMTPHandler.java](../../src/main/java/io/github/tlavu2004/testmailserver/protocol/smtp/SMTPHandler.java), [POP3Handler.java](../../src/main/java/io/github/tlavu2004/testmailserver/protocol/pop3/POP3Handler.java) — Trace the final DATA dot, then USER, RETR, DELE and QUIT.
 5. [UIEventBus.java](../../src/main/java/io/github/tlavu2004/testmailserver/ui/event/UIEventBus.java) — Locate the thread handoff before GUI updates.
-6. [MailServerTest.java](../../src/test/java/io/github/tlavu2004/testmailserver/MailServerTest.java), [ServerIsolationTest.java](../../src/test/java/io/github/tlavu2004/testmailserver/ServerIsolationTest.java) — Distinguish connection lifetime from per-store configuration.
+6. [MailServerTest.java](../../src/test/java/io/github/tlavu2004/testmailserver/MailServerTest.java), [ServerIsolationTest.java](../../src/test/java/io/github/tlavu2004/testmailserver/ServerIsolationTest.java) — Distinguish connection lifetime from per-server configuration.
 7. [ConcurrentDeliveryTest.java](../../src/test/java/io/github/tlavu2004/testmailserver/ConcurrentDeliveryTest.java), [AtomicDeliveryTest.java](../../src/test/java/io/github/tlavu2004/testmailserver/storage/AtomicDeliveryTest.java) — Which test covers competing writers and which covers a reader during a write?
 
 [Đọc bằng tiếng Việt](architecture.vi.md)

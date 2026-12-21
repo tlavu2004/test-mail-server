@@ -52,11 +52,11 @@ Ví dụ, server A dùng thư mục `a/` và server B dùng `b/`. Dù cả hai c
 ```diff
 - new SMTPHandler();
 - new POP3Handler();
-+ new SMTPHandler(mailboxes, events);
++ new SMTPHandler(mailboxes, events, this::isRedirectToSender);
 + new POP3Handler(mailboxes, events);
 
 - MailServer.getInstance().getMailboxes().addMessage(state.from, state.to, state.file);
-+ mailboxes.addMessage(state.from, state.to, state.file);
++ mailboxes.addMessage(state.from, state.to, state.file, redirectToSender.getAsBoolean());
 ```
 
 
@@ -64,14 +64,16 @@ Ví dụ, server A dùng thư mục `a/` và server B dùng `b/`. Dù cả hai c
 ```java
 private final Mailboxes mailboxes;
 private final Consumer<ServerEvent> events;
+private final BooleanSupplier redirectToSender;
 
-public SMTPHandler(Mailboxes mailboxes, Consumer<ServerEvent> events) {
+public SMTPHandler(Mailboxes mailboxes, Consumer<ServerEvent> events, BooleanSupplier redirectToSender) {
+    this.redirectToSender = redirectToSender;
     this.mailboxes = mailboxes;
     this.events = events;
 }
 ```
 
-`final` giữ nguyên tham chiếu suốt đời handler. Nội dung kho vẫn thay đổi khi nhận thư. Constructor cho biết ngay hai đối tượng cần cung cấp, không cần framework DI. Khi sửa cách khởi động console, ta có thể giữ nguyên mã xử lý lệnh SMTP và POP3.
+`final` giữ nguyên tham chiếu suốt đời handler. Nội dung kho vẫn thay đổi khi nhận thư. Constructor cho biết ngay các phụ thuộc cần truyền, không cần framework DI. Khi sửa cách khởi động console, ta có thể giữ nguyên mã xử lý lệnh SMTP và POP3.
 
 ### Vòng đời của server trong test
 
@@ -103,28 +105,22 @@ Cổng `0` để hệ điều hành chọn cổng trống. Truyền hai cổng t
 
 **Trước.** Kho thư phải gọi ngược về server toàn cục để đọc `redirectToSender`. Một test đổi cấu hình có thể ảnh hưởng test tiếp theo.
 
-**Sau.** `Mailboxes` giữ cờ `volatile`. Getter và setter của `MailServer` chuyển yêu cầu đến kho của mình. Đổi cờ từ GUI sẽ được luồng xử lý SMTP nhìn thấy khi đọc cờ lần sau. Quyết định được lấy khi `addMessage` chọn đích. Đổi cờ sau bước đó không chuyển lại thư đã lưu.
-
-Với hai kho độc lập, A bật chuyển hướng thì An nhận bản gửi của mình. B tắt chuyển hướng thì Bình nhận thư như bình thường.
-
-```diff
-- if (MailServer.getInstance().isRedirectToSender()) {
-+ if (redirectToSender) {
-```
-
-
+**Sau.** Mỗi `MailServer` giữ một cờ riêng. Nếu đặt cờ trong kho, hai server dùng chung một đối tượng `Mailboxes` sẽ thay đổi cấu hình của nhau. `volatile` giúp các luồng thấy giá trị cập nhật, nhưng không thể tách hai cấu hình dùng chung một biến.
 
 ```java
-// Mailboxes
+// MailServer
 private volatile boolean redirectToSender;
 
-// MailServer
-public void setRedirectToSender(boolean redirectToSender) {
-    mailboxes.setRedirectToSender(redirectToSender);
-}
+// startSMTP
+new SMTPHandler(mailboxes, events, this::isRedirectToSender);
+
+// SMTPHandler
+mailboxes.addMessage(state.from, state.to, state.file, redirectToSender.getAsBoolean());
 ```
 
-Đây là ủy quyền (delegation). Mã GUI vẫn gọi setter cũ, còn kho quyết định đích. `volatile` giúp luồng đọc thấy giá trị đã ghi, nhưng không khóa toàn bộ quá trình giao thư. Nếu hai server dùng chung một đối tượng `Mailboxes`, chúng cũng dùng chung cờ này. Hai đối tượng kho cùng trỏ một thư mục thì có cờ riêng nhưng dùng chung file.
+`BooleanSupplier` cho phép hỏi server tại thời điểm kết thúc `DATA`. Nếu truyền giá trị boolean khi khởi động, handler sẽ giữ giá trị cũ sau khi người dùng đổi checkbox. Mỗi lần giao chỉ đọc một lần, nên thay đổi tiếp theo không ảnh hưởng các bản sao đang ghi. Constructor SMTP hai tham số và `addMessage` ba tham số mặc định gửi tới người nhận.
+
+Thử cho A và B dùng chung kho. Bật chuyển hướng trên A, thư An gửi qua A quay về An, thư An gửi qua B đến Bình. Đảo hai cờ rồi gửi lại để thấy kết quả đảo chiều. Hai server vẫn dùng chung file và hàm nhận sự kiện tạo thư của kho.
 
 ## 3. Vì sao console không cần gọi JavaFX?
 
@@ -264,7 +260,7 @@ Sơ đồ minh họa một thứ tự có thể xảy ra. POP3 có thể thấy 
 
 | Test | Điều cần quan sát |
 | --- | --- |
-| `ServerIsolationTest` | Hai server chọn đích khác nhau và chỉ nhận sự kiện của mình. |
+| `ServerIsolationTest` | Kiểm tra listener riêng và đảo cấu hình giữa hai server SMTP đang chạy trên cùng kho. |
 | `ConcurrentDeliveryTest` | 16 kết nối SMTP chờ nhau trước dấu chấm kết thúc DATA. Kiểm tra tên riêng biệt, nội dung và số sự kiện. |
 | `AtomicDeliveryTest` | Tạm dừng sau tiêu đề, hỏi POP3 thật, cho ghi tiếp rồi đăng nhập lại. Test thứ hai gây lỗi sao chép và kiểm tra không còn file hay sự kiện. |
 
@@ -291,7 +287,7 @@ Kết quả đã ghi nhận trên Windows với JDK 25 và JavaFX 25 cho PR #6.
 
 | Kiểm tra | Kết quả |
 | --- | --- |
-| Maven `verify` | Đạt 9/9 JUnit. Một test tích hợp, ba test dọn SMTP, hai test cô lập và định tuyến sự kiện, một test đồng thời và hai test lưu nguyên tử |
+| Maven `verify` | Đạt 10/10 JUnit. Một test tích hợp, ba test dọn SMTP, ba test cô lập và định tuyến sự kiện, một test đồng thời và hai test lưu nguyên tử |
 | Python `smtplib` và `poplib` | Đạt khi chạy JAR console |
 | JavaFX chạy cục bộ | Gửi nhận, log phiên, cập nhật hộp thư và dừng cả hai dịch vụ đều đạt |
 | Lần thử riêng với 32 client | Một hộp thư, 11 timestamp, 32 UIDL khác nhau, 32/32 nội dung đúng |
@@ -305,7 +301,7 @@ Hai lần thử cuối chạy riêng ngoài Maven. 32 thư chỉ có 11 timestam
 3. [MailServer.java](../../src/main/java/io/github/tlavu2004/testmailserver/MailServer.java) — So sánh ba constructor công khai. Constructor nào chuyển sự kiện từ cả handler và kho?
 4. [SMTPHandler.java](../../src/main/java/io/github/tlavu2004/testmailserver/protocol/smtp/SMTPHandler.java), [POP3Handler.java](../../src/main/java/io/github/tlavu2004/testmailserver/protocol/pop3/POP3Handler.java) — Lần theo dấu chấm cuối DATA, rồi USER, RETR, DELE và QUIT.
 5. [UIEventBus.java](../../src/main/java/io/github/tlavu2004/testmailserver/ui/event/UIEventBus.java) — Tìm chỗ chuyển luồng trước khi cập nhật GUI.
-6. [MailServerTest.java](../../src/test/java/io/github/tlavu2004/testmailserver/MailServerTest.java), [ServerIsolationTest.java](../../src/test/java/io/github/tlavu2004/testmailserver/ServerIsolationTest.java) — Phân biệt vòng đời kết nối và cấu hình riêng của từng kho.
+6. [MailServerTest.java](../../src/test/java/io/github/tlavu2004/testmailserver/MailServerTest.java), [ServerIsolationTest.java](../../src/test/java/io/github/tlavu2004/testmailserver/ServerIsolationTest.java) — Phân biệt vòng đời kết nối và cấu hình riêng của từng server.
 7. [ConcurrentDeliveryTest.java](../../src/test/java/io/github/tlavu2004/testmailserver/ConcurrentDeliveryTest.java), [AtomicDeliveryTest.java](../../src/test/java/io/github/tlavu2004/testmailserver/storage/AtomicDeliveryTest.java) — Test nào kiểm tra nhiều người ghi và test nào kiểm tra người đọc trong lúc ghi?
 
 [Read in English](architecture.md)

@@ -4,9 +4,15 @@ import java.io.File;
 import java.net.Socket;
 import java.nio.file.Files;
 import java.util.List;
+import java.util.Properties;
 import java.util.concurrent.ConcurrentLinkedQueue;
 import java.util.concurrent.LinkedBlockingQueue;
 import java.util.concurrent.TimeUnit;
+
+import jakarta.mail.Message;
+import jakarta.mail.Session;
+import jakarta.mail.Transport;
+import jakarta.mail.internet.MimeMessage;
 
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
@@ -27,21 +33,19 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 class ServerIsolationTest {
 
     @Test
-    void serversKeepRoutingAndEventsSeparate(@TempDir File directory) throws Exception {
+    void separateStoresKeepMailboxEventsSeparate(@TempDir File directory) throws Exception {
         var firstEvents = new ConcurrentLinkedQueue<ServerEvent>();
         var secondEvents = new ConcurrentLinkedQueue<ServerEvent>();
         var first = new MailServer(new File(directory, "first"), firstEvents::add);
         var second = new MailServer(new File(directory, "second"), secondEvents::add);
         try {
-            first.setRedirectToSender(true);
             var message = Files.writeString(directory.toPath().resolve("message"), "body").toFile();
-            var recipients = List.of("recipient@example.com");
-            first.getMailboxes().addMessage("sender@example.com", recipients, message);
+            first.getMailboxes().addMessage("sender@example.com", List.of("first@example.com"), message);
             assertTrue(secondEvents.isEmpty());
-            second.getMailboxes().addMessage("sender@example.com", recipients, message);
+            second.getMailboxes().addMessage("sender@example.com", List.of("recipient@example.com"), message);
             assertEquals(1, firstEvents.size());
             assertEquals(1, secondEvents.size());
-            assertEquals("sender@example.com", ((MailboxEvent) firstEvents.element()).mailbox());
+            assertEquals("first@example.com", ((MailboxEvent) firstEvents.element()).mailbox());
             assertEquals("recipient@example.com", ((MailboxEvent) secondEvents.element()).mailbox());
         } finally {
             first.shutdown();
@@ -79,5 +83,45 @@ class ServerIsolationTest {
         } finally {
             server.shutdown();
         }
+    }
+
+    @Test
+    void sharedStoreKeepsRedirectLocalToEachSmtpServer(@TempDir File directory) throws Exception {
+        var store = new Mailboxes(directory);
+        var first = new MailServer(store);
+        var second = new MailServer(store);
+        try {
+            first.startSMTP(0);
+            second.startSMTP(0);
+            first.setRedirectToSender(true);
+            send(first, "first");
+            send(second, "second");
+            assertEquals(1, store.getMessages("first@example.com").size());
+            assertTrue(store.getMessages("second@example.com").isEmpty());
+            assertEquals(1, store.getMessages("recipient@example.com").size());
+
+            first.setRedirectToSender(false);
+            second.setRedirectToSender(true);
+            send(first, "first");
+            send(second, "second");
+            assertEquals(1, store.getMessages("first@example.com").size());
+            assertEquals(1, store.getMessages("second@example.com").size());
+            assertEquals(2, store.getMessages("recipient@example.com").size());
+        } finally {
+            first.shutdown();
+            second.shutdown();
+        }
+    }
+
+    private static void send(MailServer server, String sender) throws Exception {
+        var props = new Properties();
+        props.setProperty("mail.smtp.host", "127.0.0.1");
+        props.setProperty("mail.smtp.port", Integer.toString(server.getSmtpPort()));
+        props.setProperty("mail.smtp.timeout", "5000");
+        var message = new MimeMessage(Session.getInstance(props));
+        message.setFrom(sender + "@example.com");
+        message.setRecipients(Message.RecipientType.TO, "recipient@example.com");
+        message.setText("From " + sender);
+        Transport.send(message);
     }
 }
