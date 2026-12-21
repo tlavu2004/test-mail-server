@@ -1,6 +1,6 @@
 # From an SMTP session to a POP3 mailbox
 
-**English** · [Tiếng Việt](architecture.vi.md)
+**English** · [Tiếng Việt](architecture.vi.md) · [Possible future improvements](../roadmap/server.md)
 
 Follow a message from An to Bình. SMTP accepts it, `Mailboxes` selects a destination, POP3 lists it for retrieval and JavaFX displays events. PR #6 changes how these components cooperate and when a reader can see a message.
 
@@ -51,13 +51,17 @@ flowchart LR
     S --> P[POP3Handler]
     A -->|addMessage| M[Mailboxes]
     P -->|getMessages / getMessage| M
-    A --> E[Consumer of ServerEvent]
-    P --> E
-    M --> E
-    E -->|Desktop| U[UIEventBus] --> FX[JavaFX]
+    M -->|read / write| F[(.msg files)]
+    A -.-> L[EventListeners.isolate]
+    P -.-> L
+    M -.-> L
+    L --> E[Consumer of ServerEvent]
+    E -->|Desktop| U[UIEventBus] -->|Platform.runLater| FX[JavaFX thread]
     E -->|Console| N[No-op]
     E -->|Test| Q[ConcurrentLinkedQueue]
 ```
+
+Dotted arrows show notifications. This example uses one shared listener. Each component wraps its own callback with `EventListeners.isolate`. Only the JavaFX branch queues work on the UI thread.
 
 The excerpts below omit unrelated code. Lines marked `-` show the base revision and `+` shows the current implementation. The last section links to the full sources.
 

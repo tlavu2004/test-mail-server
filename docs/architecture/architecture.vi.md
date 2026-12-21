@@ -1,6 +1,6 @@
 # Từ phiên SMTP đến hộp thư POP3
 
-[English](architecture.md) · **Tiếng Việt**
+[English](architecture.md) · **Tiếng Việt** · [Các cải tiến có thể làm sau](../roadmap/server.vi.md)
 
 Hãy theo dõi một thư từ An gửi cho Bình. SMTP nhận thư, `Mailboxes` chọn nơi lưu, POP3 liệt kê thư để Bình tải về. JavaFX hiển thị các sự kiện phát sinh. PR #6 thay đổi cách bốn thành phần phối hợp và thời điểm thư xuất hiện.
 
@@ -51,13 +51,17 @@ flowchart LR
     S --> P[POP3Handler]
     A -->|addMessage| M[Mailboxes]
     P -->|getMessages / getMessage| M
-    A --> E[Consumer of ServerEvent]
-    P --> E
-    M --> E
-    E -->|Desktop| U[UIEventBus] --> FX[JavaFX]
+    M -->|read / write| F[(.msg files)]
+    A -.-> L[EventListeners.isolate]
+    P -.-> L
+    M -.-> L
+    L --> E[Consumer of ServerEvent]
+    E -->|Desktop| U[UIEventBus] -->|Platform.runLater| FX[JavaFX thread]
     E -->|Console| N[No-op]
     E -->|Test| Q[ConcurrentLinkedQueue]
 ```
+
+Mũi tên nét đứt biểu diễn thông báo. Sơ đồ minh họa trường hợp dùng chung hàm nhận sự kiện. Mỗi thành phần tự bọc hàm của mình bằng `EventListeners.isolate`. Chỉ nhánh JavaFX đưa việc cập nhật lên hàng đợi của giao diện.
 
 Các đoạn mã dưới đây rút gọn phần liên quan. Dòng `-` thuộc phiên bản trước PR, dòng `+` thuộc phiên bản hiện tại. Mục cuối liên kết đến mã nguồn đầy đủ.
 
