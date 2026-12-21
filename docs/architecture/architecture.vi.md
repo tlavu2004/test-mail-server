@@ -4,6 +4,26 @@
 
 Hãy theo dõi một thư từ An gửi cho Bình. SMTP nhận thư, `Mailboxes` chọn nơi lưu, POP3 liệt kê thư để Bình tải về. JavaFX hiển thị các sự kiện phát sinh. PR #6 thay đổi cách bốn thành phần phối hợp và thời điểm thư xuất hiện.
 
+## Đọc lần đầu · Theo chân một email
+
+1. An nhấn Gửi. `SMTPHandler` đọc từng lệnh và nội dung thư từ ứng dụng của An.
+2. `Mailboxes` lưu thư thành một file `.msg` trong thư mục của Bình. Lúc này Bình có thể đang tắt máy.
+3. Khi Bình kiểm tra thư, `POP3Handler` đọc file và trả nội dung cho ứng dụng của Bình.
+
+Cửa sổ JavaFX giúp bạn quan sát ba bước trên. Khi chạy ở chế độ console, server vẫn thực hiện đủ ba bước dù không mở cửa sổ.
+
+### Vì sao SMTPHandler nhận ba tham số?
+
+Đọc `new SMTPHandler(mailboxes, events, this::isRedirectToSender)` theo ba câu hỏi sau.
+
+| Tham số | Câu hỏi | Ví dụ |
+| --- | --- | --- |
+| `mailboxes` | Lưu thư ở đâu? | Dùng chung kho với POP3 để Bình đọc được thư. |
+| `events` | Báo tin bằng cách nào? | Yêu cầu giao diện cập nhật danh sách thư. |
+| `this::isRedirectToSender` | Lần này có chuyển thư về An không? | Hỏi lại đúng server mỗi lần lưu. Nếu bật, chỉ An nhận thư. |
+
+Cách truyền những thứ handler cần qua hàm khởi tạo (constructor) gọi là **dependency injection**. Khi viết test, bạn có thể truyền `queue::add` để gom sự kiện vào hàng đợi mà không cần mở giao diện. Nếu muốn biết chuyện gì xảy ra khi hàm này lỗi, hãy đọc mục 3. Mục 4 và 5 dành cho trường hợp nhiều người gửi thư cùng lúc.
+
 ## Kiến trúc trước và sau PR #6
 
 Đọc các mũi tên theo chiều gọi hoặc truyền dữ liệu. Trước đây, `MailServer` tạo handler nhưng handler lại hỏi server toàn cục để tìm kho. Kho cũng phải hỏi lại server để chọn người nhận. Vì vậy, chỉ thay một instance trong test có thể thay đổi cách một kết nối đang hoạt động xử lý thư.
@@ -133,24 +153,29 @@ Thử cho A và B dùng chung kho. Bật chuyển hướng trên A, thư An gử
 - `new MailServer(mailboxes)` bỏ qua thông báo từ handler và giữ nguyên hàm nhận đã cấu hình cho kho.
 - Console bỏ qua thông báo nhưng vẫn tạo đối tượng sự kiện. GUI dùng `UIEventBus::post` để chuyển việc cập nhật sang luồng JavaFX. Launcher và các pane desktop vẫn dùng chung một instance.
 
-Hàm nhận chạy đồng bộ trên luồng gọi, thường là worker của Netty. Tránh thao tác chậm trong hàm này vì sẽ làm chậm xử lý kết nối.
+### Giao diện chậm thì thư có đến trễ không?
 
-```diff
-- UIEventBus.post(new POP3SessionEvent(channelId, SessionEvent.Type.CLOSED));
-+ events.accept(new POP3SessionEvent(channelId, SessionEvent.Type.CLOSED));
+**Callback** là hàm bạn đưa cho server để gọi khi có sự kiện. Lệnh `events.accept(event)` gọi hàm đó ngay trên luồng hiện tại, thường là luồng Netty đang xử lý kết nối. `void` nghĩa là hàm không trả về giá trị. Luồng Netty vẫn phải chờ hàm chạy xong.
 
-- public static void post(final Object event)
-+ public static void post(final ServerEvent event)
-```
+Khi bật giao diện, [UIEventBus.post](../../src/main/java/io/github/tlavu2004/testmailserver/ui/event/UIEventBus.java) gọi `Platform.runLater`. Netty chỉ chờ đến khi yêu cầu cập nhật được đưa vào hàng đợi. JavaFX tự chạy `BUS.post(event)` trên luồng riêng. Nếu cửa sổ cập nhật chậm, các yêu cầu có thể tích tụ trong hàng đợi.
 
+### Nếu callback báo lỗi thì sao?
 
+Hãy thử đọc ví dụ rút gọn từ `ServerIsolationTest.listenerFailuresDoNotInterruptDeliveryOrRetrieval`. Mỗi lần nhận thông báo, hàm này đều cố tình báo lỗi.
 
 ```java
-final Consumer<ServerEvent> events =
-    cmdLine.hasOption("c") ? event -> { } : UIEventBus::post;
+var server = new MailServer(directory, event -> {
+    throw new IllegalStateException("Simulated listener failure");
+});
 ```
 
-`UIEventBus::post` là cách viết ngắn của `event -> UIEventBus.post(event)`. Khi UI được bật, `Platform.runLater` đưa việc phát qua Guava EventBus sang luồng JavaFX. Hàm tùy chỉnh chạy ngay trên luồng gọi và có thể được nhiều worker gọi đồng thời. Ghi sự kiện vào `ConcurrentLinkedQueue` phù hợp cho test. Thực hiện truy vấn chậm ngay trong hàm này sẽ giữ worker bận.
+Test gửi thư qua SMTP rồi đọc lại đúng nội dung qua POP3. Test cũng kiểm tra cả ba thành phần đều đã gọi hàm báo tin.
+
+**Khi viết callback, hãy nhớ ba điều sau.**
+
+- Trả quyền xử lý cho Netty sớm. Nhiều kết nối có thể gọi hàm cùng lúc. Nếu cần gom sự kiện, hãy dùng hàng đợi an toàn cho nhiều luồng như `ConcurrentLinkedQueue`. Tránh truy vấn chậm ngay trong hàm.
+- Cả hai handler và `Mailboxes` đều dùng [EventListeners.isolate](../../src/main/java/io/github/tlavu2004/testmailserver/event/EventListeners.java). Nếu callback ném `RuntimeException` ngay khi chạy, server ghi cảnh báo, bỏ qua lần thông báo lỗi và tiếp tục xử lý thư. Sự kiện tiếp theo vẫn được báo như thường.
+- Chỉ lời gọi callback được bảo vệ. Cách xử lý lỗi ghi file vẫn giữ nguyên. Hàm này không bắt `Error` của Java hay lỗi phát sinh sau đó trên luồng JavaFX.
 
 ### Kiểm tra kiểu ngay khi biên dịch
 
@@ -287,7 +312,7 @@ Kết quả đã ghi nhận trên Windows với JDK 25 và JavaFX 25 cho PR #6.
 
 | Kiểm tra | Kết quả |
 | --- | --- |
-| Maven `verify` | Đạt 10/10 JUnit. Một test tích hợp, ba test dọn SMTP, ba test cô lập và định tuyến sự kiện, một test đồng thời và hai test lưu nguyên tử |
+| Maven `verify` | Đạt 11/11 test JUnit, gồm cả trường hợp callback liên tục báo lỗi |
 | Python `smtplib` và `poplib` | Đạt khi chạy JAR console |
 | JavaFX chạy cục bộ | Gửi nhận, log phiên, cập nhật hộp thư và dừng cả hai dịch vụ đều đạt |
 | Lần thử riêng với 32 client | Một hộp thư, 11 timestamp, 32 UIDL khác nhau, 32/32 nội dung đúng |

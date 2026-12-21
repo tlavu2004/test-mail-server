@@ -4,6 +4,26 @@
 
 Follow a message from An to Bình. SMTP accepts it, `Mailboxes` selects a destination, POP3 lists it for retrieval and JavaFX displays events. PR #6 changes how these components cooperate and when a reader can see a message.
 
+## First read · Follow one email
+
+1. An clicks Send. `SMTPHandler` reads the commands and message from An’s client.
+2. `Mailboxes` writes a `.msg` file in Bình’s folder. Bình can be offline.
+3. When Bình checks mail, `POP3Handler` reads the file and returns the message to Bình’s client.
+
+The desktop window shows what happened. In console mode the server performs all three steps without a window.
+
+### Why pass three arguments to SMTPHandler?
+
+`new SMTPHandler(mailboxes, events, this::isRedirectToSender)` answers three questions.
+
+| Argument | Question | Example |
+| --- | --- | --- |
+| `mailboxes` | Where do I save the message? | Use the same folder that POP3 reads. |
+| `events` | How do I report what happened? | Tell the window to refresh. |
+| `this::isRedirectToSender` | Should this delivery go back to An? | Ask this server each time. If true, only An gets the message. |
+
+Passing these choices into the constructor is **dependency injection**. You can pass `queue::add` in a test and collect events without opening a window. Read section 3 for what happens if that function fails. Sections 4 and 5 cover simultaneous deliveries.
+
 ## Architecture before and after PR #6
 
 Follow the arrows as calls or data transfers. Previously, `MailServer` created handlers that looked up the global server to find storage. Storage called back into the server to choose recipients. Replacing one instance in a test could therefore affect an active connection.
@@ -133,24 +153,29 @@ Let A and B share one store. With redirect enabled on A, a message from An throu
 - `new MailServer(mailboxes)` ignores protocol notifications and preserves the store's own listener.
 - The console discards notifications but still creates event objects. The GUI uses `UIEventBus::post` to dispatch updates to the JavaFX thread. The desktop launcher and panes still share one instance.
 
-Listeners run synchronously on the calling thread, typically a Netty worker. Slow listener operations can delay network processing.
+### Does a slow window delay mail?
 
-```diff
-- UIEventBus.post(new POP3SessionEvent(channelId, SessionEvent.Type.CLOSED));
-+ events.accept(new POP3SessionEvent(channelId, SessionEvent.Type.CLOSED));
+A **callback** is a function you supply for the server to call later. `events.accept(event)` calls it immediately on the current thread, usually a Netty worker handling client connections. `void` means the server expects no return value. The worker still waits for the function to finish.
 
-- public static void post(final Object event)
-+ public static void post(final ServerEvent event)
-```
+On desktop, [UIEventBus.post](../../src/main/java/io/github/tlavu2004/testmailserver/ui/event/UIEventBus.java) calls `Platform.runLater` when the UI is enabled. The worker waits only for the update to be queued. JavaFX runs `BUS.post(event)` on its own thread. A slow window can accumulate pending updates.
 
+### What if the callback fails?
 
+Try imagining a callback that always fails. This is the idea behind `ServerIsolationTest.listenerFailuresDoNotInterruptDeliveryOrRetrieval`.
 
 ```java
-final Consumer<ServerEvent> events =
-    cmdLine.hasOption("c") ? event -> { } : UIEventBus::post;
+var server = new MailServer(directory, event -> {
+    throw new IllegalStateException("Simulated listener failure");
+});
 ```
 
-`UIEventBus::post` abbreviates `event -> UIEventBus.post(event)`. When the UI is enabled, `Platform.runLater` schedules Guava EventBus dispatch on the JavaFX thread. A custom listener executes on the calling thread and may receive concurrent calls. A `ConcurrentLinkedQueue` works well for collecting test events. A slow query inside the callback occupies the worker.
+The test sends a message over SMTP and reads the same body over POP3. It checks that all three components tried to report events.
+
+**Rules for writing a callback**
+
+- Return quickly. Several connections may call the function at once. Use a thread-safe collection such as `ConcurrentLinkedQueue` and avoid slow queries.
+- [EventListeners.isolate](../../src/main/java/io/github/tlavu2004/testmailserver/event/EventListeners.java) wraps the callback in both handlers and in `Mailboxes`. It logs a synchronous `RuntimeException` and lets mail processing continue. The failed notification is skipped. Later events still reach the callback.
+- The wrapper covers only the callback. It leaves storage errors and Java `Error` handling unchanged. Exceptions raised later on the JavaFX thread occur outside the wrapper.
 
 ### Checking event types at compile time
 
@@ -287,7 +312,7 @@ Recorded PR #6 results on Windows with JDK 25 and JavaFX 25.
 
 | Check | Result |
 | --- | --- |
-| Maven `verify` | 10/10 JUnit passed. One integration, three SMTP cleanup, three isolation and listener, one concurrent delivery and two atomic delivery tests |
+| Maven `verify` | 11/11 JUnit tests passed, including the failing callback scenario |
 | Python `smtplib` and `poplib` | Passed against the console JAR |
 | Local JavaFX smoke test | Delivery, retrieval, session logs, mailbox refresh and stopping both services passed |
 | Separate 32-client run | One mailbox, 11 timestamps, 32 distinct UIDLs and 32/32 correct bodies |
