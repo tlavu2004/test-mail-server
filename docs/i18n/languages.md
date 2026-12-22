@@ -30,8 +30,12 @@ java -jar target/test-mail-server-2.0.0-SNAPSHOT.jar -l ru -c -s 2225 -p 3335
 java --module-path /path/to/javafx-sdk/lib --add-modules javafx.controls --enable-native-access=javafx.graphics -jar target/test-mail-server-2.0.0-SNAPSHOT.jar -l vi
 ```
 
-Help and argument errors are written in UTF-8. In a Windows terminal using a
-legacy code page, run `chcp 65001` first if accented characters appear garbled.
+The executable JAR writes help and argument errors directly to the Windows
+console using Unicode, leaving the terminal code page unchanged. Files and
+pipes receive UTF-8. The JAR manifest enables native access for unnamed modules
+so the JDK can call WriteConsoleW. For a classpath launch without native access,
+use a UTF-8 terminal. In Git Bash on Windows you can also pipe help through
+`cat` to let Bash handle UTF-8 output.
 
 The first command prints Vietnamese help without JavaFX. To try a localized
 validation error, run the same command with `-s invalid` in place of `--help`.

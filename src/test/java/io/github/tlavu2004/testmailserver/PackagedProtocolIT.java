@@ -12,6 +12,7 @@ import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.TimeUnit;
+import java.util.jar.JarFile;
 
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -27,6 +28,13 @@ import static org.junit.jupiter.api.Assertions.fail;
 
 class PackagedProtocolIT {
     private static final String USER = "MixedCase@example.com";
+
+    @Test
+    void executableJarEnablesWindowsUnicodeConsoleOutput() throws IOException {
+        try (var jar = new JarFile(System.getProperty("server.jar"))) {
+            assertEquals("ALL-UNNAMED", jar.getManifest().getMainAttributes().getValue("Enable-Native-Access"));
+        }
+    }
 
     @Test
     @Timeout(45)

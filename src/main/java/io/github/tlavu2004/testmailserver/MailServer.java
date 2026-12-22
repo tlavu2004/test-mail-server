@@ -17,9 +17,7 @@
 package io.github.tlavu2004.testmailserver;
 
 import java.io.File;
-import java.io.PrintWriter;
 import java.net.InetSocketAddress;
-import java.nio.charset.StandardCharsets;
 import java.util.function.Consumer;
 
 import io.netty.bootstrap.ServerBootstrap;
@@ -126,17 +124,17 @@ public class MailServer {
     }
 
     private static void printHelp(File directory) {
-        var output = new PrintWriter(System.out, true, StandardCharsets.UTF_8);
-        output.println(I18n.get("cli.usage"));
+        var output = new StringBuilder(I18n.get("cli.usage")).append(System.lineSeparator());
         for (var option : createOptions(directory).getOptions()) {
             var label = "-" + option.getOpt() + ", --" + option.getLongOpt()
                 + (option.hasArg() ? " " + I18n.get("cli.value") : "");
-            output.printf("  %-32s %s%n", label, option.getDescription());
+            output.append("  %-32s %s%n".formatted(label, option.getDescription()));
         }
+        CliOutput.write(System.out, output.toString());
     }
 
     private static void argumentError(String message, File directory) {
-        new PrintWriter(System.err, true, StandardCharsets.UTF_8).println(message);
+        CliOutput.write(System.err, message + System.lineSeparator());
         printHelp(directory);
         System.exit(2);
     }
