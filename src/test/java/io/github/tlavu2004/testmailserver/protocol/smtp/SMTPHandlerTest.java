@@ -21,9 +21,13 @@ import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 
+import ch.qos.logback.classic.Level;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
+import io.github.tlavu2004.testmailserver.support.ExpectedLogs;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -54,28 +58,38 @@ class SMTPHandlerTest {
     @Test
     void stillDeletesWhenCloseFails() throws IOException {
         Path file = directory.resolve("partial.msg");
-        try (var stream = new FileOutputStream(file.toFile()) {
+        var failure = new IOException("Simulated close failure");
+        try (var logs = new ExpectedLogs(SMTPHandler.class, event -> ExpectedLogs.cause(event) == failure);
+             var stream = new FileOutputStream(file.toFile()) {
             @Override
             public void close() throws IOException {
                 if (getChannel().isOpen()) {
                     super.close();
-                    throw new IOException("Simulated close failure");
+                    throw failure;
                 }
             }
         }) {
             SMTPHandler.discardMessage(stream, file.toFile());
             assertFalse(Files.exists(file));
+            assertEquals(1, logs.list.size());
+            assertEquals(Level.ERROR, logs.list.getFirst().getLevel());
+            assertEquals("Could not close temporary message '" + file + "'", logs.list.getFirst().getFormattedMessage());
         }
     }
 
     @Test
     void failedDeletionDoesNotPreventClosingTheStream() throws IOException {
         Path file = directory.resolve("partial.msg");
-        try (var stream = new FileOutputStream(file.toFile())) {
+        String expected = "Could not delete temporary message '" + directory + "'";
+        try (var logs = new ExpectedLogs(SMTPHandler.class, event -> expected.equals(event.getFormattedMessage()));
+             var stream = new FileOutputStream(file.toFile())) {
             // A nonempty directory cannot be deleted.
             SMTPHandler.discardMessage(stream, directory.toFile());
             assertFalse(stream.getChannel().isOpen());
             assertTrue(Files.exists(file));
+            assertEquals(1, logs.list.size());
+            assertEquals(Level.ERROR, logs.list.getFirst().getLevel());
+            assertTrue(ExpectedLogs.cause(logs.list.getFirst()) instanceof IOException);
         }
     }
 }

@@ -1,10 +1,25 @@
-# Possible server improvements
+# Server roadmap
 
-**English** · [Tiếng Việt](server.vi.md) · [Current architecture](../architecture/architecture.md)
+[Current architecture](../architecture/architecture.md)
 
-These are options for a local test server. No work is scheduled. Each section explains when to consider a change, what to try and how to check it. Start with delivery correctness if testing multiple recipients.
+## Developer tooling after PR #7
 
-## 1. Partial delivery to several recipients · Medium
+- [ ] Open a separate PR after [#7](https://github.com/tlavu2004/test-mail-server/pull/7) merges. Add Maven Wrapper profiles for GUI and console launches and document IDE-independent commands in `docs/development/running.md`. Verify both modes from a terminal with JDK 25, without an IDE or a manually configured JavaFX SDK.
+
+## Server improvements
+
+These server improvements are unscheduled. Check an item once its implementation and verification steps are complete. If you regularly test delivery to multiple recipients, start with the first item.
+
+- [ ] [Handle partial delivery to multiple recipients](#1-multi-recipient-delivery)
+- [ ] [Move slow disk operations off Netty workers](#2-disk-io-on-netty-workers)
+- [ ] [Introduce a storage interface](#3-storage-interface)
+- [ ] [Remove the global server reference from JavaFX](#4-desktop-server-reference)
+- [ ] [Bound pending JavaFX updates](#5-pending-javafx-updates)
+- [ ] [Add authentication and TLS](#6-authentication-and-tls)
+
+## 1. Multi-recipient delivery
+
+**Priority** · Medium
 
 **When.** An sends to Bình and Chi. If the second copy fails, Bình may already see the first file. Publishing each file atomically protects one copy at a time. Retrying the whole message can give Bình two copies.
 
@@ -12,7 +27,9 @@ These are options for a local test server. No work is scheduled. Each section ex
 
 **Check.** Fail the second write, then the second rename in separate tests. Compare POP3 results, events and the SMTP reply. Retry and check the documented duplicate behavior.
 
-## 2. Slow disk operations on Netty workers · Medium
+## 2. Disk I/O on Netty workers
+
+**Priority** · Medium
 
 **When.** A Netty worker serves several connections. Measure whether a large attachment delays another client on the same worker.
 
@@ -20,7 +37,9 @@ These are options for a local test server. No work is scheduled. Each section ex
 
 **Check.** Pause a write. A second client should still get a greeting. Resume the write and verify response order, queue saturation and shutdown.
 
-## 3. Storage interface · Low
+## 3. Storage interface
+
+**Priority** · Low
 
 **When.** Revisit when a second storage implementation is needed or protocol tests depend heavily on disk setup.
 
@@ -28,7 +47,9 @@ These are options for a local test server. No work is scheduled. Each section ex
 
 **Check.** Run the same delivery, UIDL, retrieval and deletion tests against disk and an in-memory test store. Keep existing .msg files readable.
 
-## 4. Remove the desktop’s global server reference · Low
+## 4. Desktop server reference
+
+**Priority** · Low
 
 **When.** Consider this when testing panes independently or managing two servers in separate windows. The handlers already receive dependencies directly.
 
@@ -36,7 +57,9 @@ These are options for a local test server. No work is scheduled. Each section ex
 
 **Check.** Change redirect settings and stop SMTP in window A. Verify window B keeps its own settings, sessions and event list.
 
-## 5. Bound pending JavaFX updates · Low at test loads
+## 5. Pending JavaFX updates
+
+**Priority** · Low at test loads
 
 **When.** Platform.runLater lets Netty continue, but a burst of session logs can leave the window far behind.
 
@@ -44,7 +67,9 @@ These are options for a local test server. No work is scheduled. Each section ex
 
 **Check.** Slow down the UI and generate a burst of events. Verify bounded pending work, responsive mail sessions and a correct final mailbox view.
 
-## 6. Authentication and TLS · Required before considering public access
+## 6. Authentication and TLS
+
+**Priority** · Required before considering public access
 
 **When.** The current server listens on all interfaces and POP3 accepts PASS after a mailbox is selected without verifying the password. Keep it on an isolated test network with synthetic mail.
 

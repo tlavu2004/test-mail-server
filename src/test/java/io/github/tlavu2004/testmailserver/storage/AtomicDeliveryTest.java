@@ -13,11 +13,13 @@ import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.Executors;
 import java.util.concurrent.TimeUnit;
 
+import ch.qos.logback.classic.Level;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
 import io.github.tlavu2004.testmailserver.MailServer;
 import io.github.tlavu2004.testmailserver.event.mailbox.MailboxEvent;
+import io.github.tlavu2004.testmailserver.support.ExpectedLogs;
 
 import static java.nio.charset.StandardCharsets.US_ASCII;
 import static org.junit.jupiter.api.Assertions.*;
@@ -118,9 +120,16 @@ class AtomicDeliveryTest {
                 throw new IOException("interrupted copy");
             }
         };
-        var failure = assertThrows(RuntimeException.class,
-            () -> storage.addMessage("sender", List.of(USER), root.resolve("source").toFile()));
-        assertEquals("interrupted copy", failure.getCause().getMessage());
+        var source = root.resolve("source").toFile();
+        try (var logs = new ExpectedLogs(Mailboxes.class, event ->
+                event.getFormattedMessage().startsWith("Could not copy file '" + source + "' to '")
+                    && event.getFormattedMessage().endsWith(": interrupted copy"))) {
+            var failure = assertThrows(RuntimeException.class,
+                () -> storage.addMessage("sender", List.of(USER), source));
+            assertEquals("interrupted copy", failure.getCause().getMessage());
+            assertEquals(1, logs.list.size());
+            assertEquals(Level.ERROR, logs.list.getFirst().getLevel());
+        }
         assertTrue(events.isEmpty());
         try (var files = Files.list(root.resolve(USER))) {
             assertEquals(0, files.count());

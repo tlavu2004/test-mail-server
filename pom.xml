@@ -166,6 +166,8 @@
                                 <transformer implementation="org.apache.maven.plugins.shade.resource.ManifestResourceTransformer">
                                     <manifestEntries>
                                         <Multi-Release>true</Multi-Release>
+                                        <!-- Write localized CLI text to Windows consoles via WriteConsoleW. -->
+                                        <Enable-Native-Access>ALL-UNNAMED</Enable-Native-Access>
                                     </manifestEntries>
                                     <mainClass>io.github.tlavu2004.testmailserver.MailServer</mainClass>
                                 </transformer>

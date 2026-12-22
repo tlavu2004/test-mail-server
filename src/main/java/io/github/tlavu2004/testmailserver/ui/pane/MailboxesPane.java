@@ -18,7 +18,6 @@ package io.github.tlavu2004.testmailserver.ui.pane;
 
 import java.io.File;
 import java.io.IOException;
-import java.util.ResourceBundle;
 import java.util.concurrent.CompletableFuture;
 
 import com.google.common.eventbus.Subscribe;
@@ -37,6 +36,7 @@ import io.github.tlavu2004.testmailserver.MailServer;
 import io.github.tlavu2004.testmailserver.event.mailbox.MailboxEvent;
 import io.github.tlavu2004.testmailserver.event.mailbox.MailboxEventType;
 import io.github.tlavu2004.testmailserver.storage.Mailboxes;
+import io.github.tlavu2004.testmailserver.ui.FxMessages;
 import io.github.tlavu2004.testmailserver.ui.event.UIEventBus;
 
 /**
@@ -58,10 +58,9 @@ public final class MailboxesPane extends BorderPane {
     public MailboxesPane() {
         mailboxes = MailServer.getInstance().getMailboxes();
 
-        final ResourceBundle bundle = ResourceBundle.getBundle(MailboxesPane.class.getName());
         final HBox titlePane = new HBox();
         titlePane.getStyleClass().add("title-pane");
-        final Label title = new Label(bundle.getString("title"));
+        final Label title = FxMessages.label("mailboxes.title");
         title.getStyleClass().add("title");
         titlePane.getChildren().add(title);
         setTop(titlePane);

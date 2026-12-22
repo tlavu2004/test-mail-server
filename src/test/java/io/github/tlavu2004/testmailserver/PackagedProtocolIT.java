@@ -9,13 +9,19 @@ import java.net.ServerSocket;
 import java.net.Socket;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.concurrent.TimeUnit;
+import java.util.jar.JarFile;
 
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.junit.jupiter.api.Timeout;
 import org.junit.jupiter.api.io.TempDir;
 
 import static java.nio.charset.StandardCharsets.US_ASCII;
+import static java.nio.charset.StandardCharsets.UTF_8;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.junit.jupiter.api.Assertions.fail;
@@ -24,8 +30,80 @@ class PackagedProtocolIT {
     private static final String USER = "MixedCase@example.com";
 
     @Test
+    void executableJarEnablesWindowsUnicodeConsoleOutput() throws IOException {
+        try (var jar = new JarFile(System.getProperty("server.jar"))) {
+            assertEquals("ALL-UNNAMED", jar.getManifest().getMainAttributes().getValue("Enable-Native-Access"));
+        }
+    }
+
+    @Test
     @Timeout(45)
-    void acceptsMixedCaseCommandsAndPreservesMessageCase(@TempDir Path temp) throws Exception {
+    void localizedHelpAndErrorsRespectSavedChoiceAndOverrides(@TempDir Path home) throws Exception {
+        assertTrue(runCli(home, 0, "-h").contains("Usage:"));
+        var file = home.resolve(".config/test-mail-server/language");
+        Files.createDirectories(file.getParent());
+        Files.writeString(file, "vi");
+        assertTrue(runCli(home, 0, "--help").contains("Cách dùng:"));
+        assertTrue(runCli(home, 0, "--help", "--language", "ru").contains("Использование:"));
+        assertTrue(runCli(home, 0, "-l", "en", "-h").contains("Show this help"));
+        assertTrue(runCli(home, 2, "--unknown", "-l", "vi").contains("Tùy chọn không xác định"));
+        assertTrue(runCli(home, 2, "-l", "ru", "-p").contains("Не указано значение"));
+        assertTrue(runCli(home, 2, "-c", "-s", "70000").contains("Cổng của -s"));
+        assertTrue(runCli(home, 2, "-l", "zz").contains("Ngôn ngữ không được hỗ trợ"));
+        assertEquals("vi", Files.readString(file));
+    }
+
+    @Test
+    @Timeout(45)
+    void setLanguagePersistsAcrossLaunchesAndRejectsInvalidChanges(@TempDir Path home) throws Exception {
+        var file = home.resolve(".config/test-mail-server/language");
+        assertTrue(runCli(home, 0, "--set-language", "RU").contains("Сохранён язык по умолчанию: ru"));
+        assertTrue(runCli(home, 0, "--help").contains("Использование:"));
+        assertTrue(runCli(home, 0, "--help", "-l", "vi").contains("Cách dùng:"));
+        assertTrue(runCli(home, 0, "--help").contains("Использование:"));
+        assertTrue(runCli(home, 2, "--set-language").contains("Не указано значение для --set-language"));
+        runCli(home, 2, "--set-language", "zz");
+        runCli(home, 2, "--set-language", "en", "-c");
+        assertEquals("ru", Files.readString(file));
+        assertTrue(runCli(home, 0, "--set-language=vi").contains("Đã lưu ngôn ngữ mặc định: vi"));
+        assertEquals("vi", Files.readString(file));
+    }
+
+    @Test
+    void helpCannotBypassStandaloneLanguageValidation(@TempDir Path home) throws Exception {
+        var file = home.resolve(".config/test-mail-server/language");
+        Files.createDirectories(file.getParent());
+        Files.writeString(file, "vi");
+        String error = "Hãy dùng riêng tùy chọn --set-language.";
+        assertTrue(runCli(home, 2, "--set-language", "ru", "--help").contains(error));
+        assertEquals("vi", Files.readString(file));
+        assertTrue(runCli(home, 2, "--help", "--set-language", "ru").contains(error));
+        assertEquals("vi", Files.readString(file));
+    }
+
+    private static String runCli(Path home, int status, String... arguments) throws Exception {
+        var args = new ArrayList<>(List.of(ProcessHandle.current().info().command().orElseThrow(),
+            "-Duser.home=" + home, "-Duser.language=zz",
+            "-jar", System.getProperty("server.jar")));
+        args.addAll(List.of(arguments));
+        var output = home.resolve("cli.log");
+        var process = new ProcessBuilder(args).redirectErrorStream(true).redirectOutput(output.toFile()).start();
+        try {
+            assertTrue(process.waitFor(10, TimeUnit.SECONDS));
+            var text = Files.readString(output, UTF_8);
+            assertEquals(status, process.exitValue(), text);
+            return text;
+        } finally {
+            if (process.isAlive()) {
+                process.destroyForcibly().waitFor();
+            }
+        }
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"", "-l vi", "--language ru", "--language en"})
+    @Timeout(45)
+    void acceptsMixedCaseCommandsAndPreservesMessageCase(String language, @TempDir Path temp) throws Exception {
         Path mailbox = Files.createDirectory(temp.resolve("mailbox"));
         int smtp;
         int pop;
@@ -35,8 +113,12 @@ class PackagedProtocolIT {
         }
 
         var java = ProcessHandle.current().info().command().orElseThrow();
-        var server = new ProcessBuilder(java, "-jar", System.getProperty("server.jar"),
-                "-c", "-s", Integer.toString(smtp), "-p", Integer.toString(pop), "-m", mailbox.toString())
+        var args = new ArrayList<>(List.of(java, "-Duser.language=vi", "-jar", System.getProperty("server.jar"),
+                "-c", "-s", Integer.toString(smtp), "-p", Integer.toString(pop), "-m", mailbox.toString()));
+        if (!language.isEmpty()) {
+            args.addAll(List.of(language.split(" ")));
+        }
+        var server = new ProcessBuilder(args)
                 .redirectErrorStream(true).redirectOutput(temp.resolve("server.log").toFile()).start();
         try {
             awaitStartup(server, pop);
@@ -66,6 +148,9 @@ class PackagedProtocolIT {
                 assertEquals(".", inbox.reader.readLine());
                 inbox.command("QUIT", "+OK");
             }
+            var log = new String(Files.readAllBytes(temp.resolve("server.log")), US_ASCII);
+            assertTrue(log.contains("SMTP server started on port " + smtp), log);
+            assertTrue(log.contains("POP3 server started on port " + pop), log);
         } catch (Exception | AssertionError failure) {
             failure.addSuppressed(new AssertionError(new String(Files.readAllBytes(temp.resolve("server.log")), US_ASCII)));
             throw failure;

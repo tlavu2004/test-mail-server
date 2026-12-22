@@ -19,13 +19,13 @@ package io.github.tlavu2004.testmailserver.ui.pane;
 import com.google.common.eventbus.Subscribe;
 import javafx.scene.control.CheckBox;
 import javafx.scene.control.Label;
-import javafx.scene.control.Tooltip;
 import javafx.scene.layout.Region;
 
 import io.github.tlavu2004.testmailserver.MailServer;
 import io.github.tlavu2004.testmailserver.event.session.SessionEvent;
 import io.github.tlavu2004.testmailserver.event.smtp.SMTPSessionEvent;
 import io.github.tlavu2004.testmailserver.event.smtp.SMTPSessionLogEvent;
+import io.github.tlavu2004.testmailserver.ui.FxMessages;
 
 /**
  * SMTP server pane.
@@ -38,16 +38,17 @@ public final class SMTPPane extends ServerPane {
      * Creates an SMTP server pane.
      */
     public SMTPPane() {
+        super(FxMessages.label("smtp.title"), FxMessages.tooltip("smtp.port.tooltip"));
         startedProperty.setValue(MailServer.getInstance().isSMTPStarted());
         portField.setText(Integer.toString(MailServer.getInstance().getSmtpPort()));
 
         CheckBox redirectToSender = new CheckBox();
-        redirectToSender.setTooltip(new Tooltip(getString("redirectToSender.tooltip")));
+        redirectToSender.setTooltip(FxMessages.tooltip("smtp.redirect.tooltip"));
         redirectToSender.setSelected(MailServer.getInstance().isRedirectToSender());
         redirectToSender.selectedProperty().addListener((_, _, newValue) ->
             MailServer.getInstance().setRedirectToSender(newValue));
 
-        Label redirectToSenderTitle = new Label(getString("redirectToSender.title"));
+        Label redirectToSenderTitle = FxMessages.label("smtp.redirect.title");
         redirectToSenderTitle.setLabelFor(redirectToSender);
         redirectToSenderTitle.setMinWidth(Region.USE_PREF_SIZE);
         redirectToSenderTitle.setTooltip(redirectToSender.getTooltip());

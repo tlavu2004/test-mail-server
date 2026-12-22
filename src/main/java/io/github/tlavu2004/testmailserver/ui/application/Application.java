@@ -16,16 +16,26 @@
 
 package io.github.tlavu2004.testmailserver.ui.application;
 
+import java.io.IOException;
 import java.util.Objects;
-import java.util.ResourceBundle;
 
 import javafx.scene.Scene;
+import javafx.scene.control.Alert;
+import javafx.scene.control.ButtonBar;
+import javafx.scene.control.ButtonType;
+import javafx.scene.control.Menu;
+import javafx.scene.control.MenuBar;
+import javafx.scene.control.RadioMenuItem;
 import javafx.scene.control.Tab;
 import javafx.scene.control.TabPane;
+import javafx.scene.control.ToggleGroup;
 import javafx.scene.image.Image;
+import javafx.scene.layout.BorderPane;
 import javafx.stage.Stage;
 
 import io.github.tlavu2004.testmailserver.MailServer;
+import io.github.tlavu2004.testmailserver.ui.FxMessages;
+import io.github.tlavu2004.testmailserver.ui.I18n;
 import io.github.tlavu2004.testmailserver.ui.event.UIEventBus;
 import io.github.tlavu2004.testmailserver.ui.pane.MailboxesPane;
 import io.github.tlavu2004.testmailserver.ui.pane.POP3Pane;
@@ -38,8 +48,6 @@ import io.github.tlavu2004.testmailserver.ui.pane.SMTPPane;
  */
 public class Application extends javafx.application.Application {
 
-    private final ResourceBundle bundle = ResourceBundle.getBundle(Application.class.getName());
-
     private static String resourceUrl(String path) {
         return Objects.requireNonNull(Application.class.getResource(path), path).toExternalForm();
     }
@@ -49,24 +57,61 @@ public class Application extends javafx.application.Application {
         UIEventBus.setEnabled(true);
 
         final SMTPPane smtpPane = new SMTPPane();
-        final Tab smtpTab = new Tab(bundle.getString("smtp.title"), smtpPane);
+        final Tab smtpTab = new Tab();
+        smtpTab.textProperty().bind(FxMessages.text("smtp.tab"));
+        smtpTab.setContent(smtpPane);
         smtpTab.setClosable(false);
 
         final POP3Pane pop3Pane = new POP3Pane();
-        final Tab pop3Tab = new Tab(bundle.getString("pop3.title"), pop3Pane);
+        final Tab pop3Tab = new Tab();
+        pop3Tab.textProperty().bind(FxMessages.text("pop3.tab"));
+        pop3Tab.setContent(pop3Pane);
         pop3Tab.setClosable(false);
 
         final MailboxesPane mailboxesPane = new MailboxesPane();
-        final Tab mailboxesTab = new Tab(bundle.getString("mailboxes.title"), mailboxesPane);
+        final Tab mailboxesTab = new Tab();
+        mailboxesTab.textProperty().bind(FxMessages.text("mailboxes.title"));
+        mailboxesTab.setContent(mailboxesPane);
         mailboxesTab.setClosable(false);
 
-        final TabPane root = new TabPane(smtpTab, pop3Tab, mailboxesTab);
+        final BorderPane root = new BorderPane(new TabPane(smtpTab, pop3Tab, mailboxesTab));
+        root.setTop(languageMenu());
         final Scene scene = new Scene(root, 960, 600);
         scene.getStylesheets().add(resourceUrl("/styles/application.css"));
         stage.setScene(scene);
-        stage.setTitle(bundle.getString("app.title"));
+        stage.titleProperty().bind(FxMessages.text("app.title"));
         stage.getIcons().add(new Image(resourceUrl("/icons/application/icon.png")));
         stage.show();
+    }
+
+    private MenuBar languageMenu() {
+        var menu = new Menu();
+        menu.textProperty().bind(FxMessages.text("language.menu"));
+        var group = new ToggleGroup();
+        addLanguage(menu, group, "en", "English");
+        addLanguage(menu, group, "vi", "Tiếng Việt");
+        addLanguage(menu, group, "ru", "Русский");
+        return new MenuBar(menu);
+    }
+
+    private void addLanguage(Menu menu, ToggleGroup group, String code, String name) {
+        var item = new RadioMenuItem(name);
+        item.setToggleGroup(group);
+        item.setSelected(code.equals(I18n.language()));
+        item.setOnAction(_ -> {
+            item.setSelected(true);
+            FxMessages.select(code);
+            try {
+                I18n.rememberLanguage();
+            } catch (IOException | SecurityException ex) {
+                var alert = new Alert(Alert.AlertType.WARNING, I18n.get("language.saveError"),
+                    new ButtonType(I18n.get("server.error.close"), ButtonBar.ButtonData.OK_DONE));
+                alert.setTitle(I18n.get("language.menu"));
+                alert.setHeaderText(null);
+                alert.showAndWait();
+            }
+        });
+        menu.getItems().add(item);
     }
 
     @Override

@@ -5,7 +5,9 @@ The listeners bind to all interfaces. Use an isolated test environment and synth
 
 Architecture guide · [English](docs/architecture/architecture.md) · [Tiếng Việt](docs/architecture/architecture.vi.md)
 
-Possible future improvements · [English](docs/roadmap/server.md) · [Tiếng Việt](docs/roadmap/server.vi.md)
+[Server roadmap](docs/roadmap/server.md)
+
+[Desktop and CLI languages](docs/i18n/languages.md)
 
 ## Build and run
 
@@ -47,6 +49,20 @@ the JavaFX SDK's `lib` directory (tested with OpenJFX 25.0.5 on Windows).
 java --module-path /path/to/javafx-sdk/lib --add-modules javafx.controls --enable-native-access=javafx.graphics -jar target/test-mail-server-2.0.0-SNAPSHOT.jar
 ```
 
+Choose **Language → Tiếng Việt** in the desktop window to switch immediately.
+The app saves menu choices for future launches, including command-line help.
+To save the same preference from the CLI, run the JAR with `--set-language vi`.
+Use `--language vi` or `-l vi` to override the saved language for one launch.
+
+```sh
+java -jar target/test-mail-server-2.0.0-SNAPSHOT.jar --help --language vi
+```
+
+Language selection follows the CLI option, saved preference, JVM locale and
+English fallback, in that order. The [language guide](docs/i18n/languages.md)
+covers preference storage, translation checks and the deferred RTL and pluralization work.
+SMTP and POP3 replies and message contents are independent of the UI language.
+
 ## Project layout
 
 Java sources live under `src/main/java/io/github/tlavu2004/testmailserver/`.
@@ -60,8 +76,8 @@ Java sources live under `src/main/java/io/github/tlavu2004/testmailserver/`.
 | `event/` | Mailbox, session, SMTP and POP3 events |
 | `ui/application/`, `ui/pane/`, `ui/event/` | JavaFX startup, tabs and UI event delivery |
 
-`src/main/resources/` contains icons, styles and localized properties that mirror
-the UI packages. The packaged application logs to stdout at INFO via `logback.xml`.
+`src/main/resources/` contains icons, styles and UTF-8 message bundles under
+`i18n/`. The packaged application logs to stdout at INFO via `logback.xml`.
 Maven tests use `src/test/resources/logback-test.xml` at WARN. The test configuration
 is excluded from the application JAR.
 
@@ -71,13 +87,15 @@ is excluded from the application JAR.
 - Netty 4.2 handles network I/O. Integration tests use JUnit Jupiter 6 and Jakarta Mail.
 - Server startup waits for the socket to bind and reports port conflicts immediately.
 - Tests use temporary mailboxes and dynamically allocated ports.
-- The Maven group is now io.github.tlavu2004. Java callers must update imports. The main class is io.github.tlavu2004.testmailserver.MailServer. CLI flags are unchanged.
+- The Maven group is now io.github.tlavu2004. Java callers must update imports. The main class is io.github.tlavu2004.testmailserver.MailServer. Existing CLI flags are preserved. The desktop and CLI accept `-l` or `--language`.
 
 ## Command-line arguments
 
 Argument                              | Description
 --------------------------------------|------------
 -h, --help                            | Show help
+-l, --language **&lt;code&gt;**        | Language for menus, help and argument errors (`en`, `vi`, `ru`). Overrides the saved choice for one run.
+--set-language **&lt;code&gt;**       | Save the default language for GUI and CLI and exit. Use this option alone.
 -s, --smtp-port **&lt;port&gt;**      | Start the SMTP server on the given port
 -sr, --smtp-redirect                  | Redirect all incoming messages to the sender's mailbox
 -p, --pop3-port **&lt;port&gt;**      | Start the POP3 server on the given port

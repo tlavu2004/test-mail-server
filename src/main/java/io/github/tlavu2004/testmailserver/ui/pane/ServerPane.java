@@ -16,16 +16,18 @@
 
 package io.github.tlavu2004.testmailserver.ui.pane;
 
+import java.net.BindException;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.ListIterator;
 import java.util.Objects;
-import java.util.ResourceBundle;
 
 import javafx.beans.property.BooleanProperty;
 import javafx.beans.property.SimpleBooleanProperty;
 import javafx.collections.ObservableList;
 import javafx.scene.control.Alert;
+import javafx.scene.control.ButtonBar;
+import javafx.scene.control.ButtonType;
 import javafx.scene.control.Hyperlink;
 import javafx.scene.control.Label;
 import javafx.scene.control.ListCell;
@@ -37,9 +39,12 @@ import javafx.scene.image.ImageView;
 import javafx.scene.layout.BorderPane;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.Region;
+import org.slf4j.LoggerFactory;
 
 import io.github.tlavu2004.testmailserver.event.session.SessionLogEvent;
 import io.github.tlavu2004.testmailserver.event.session.SessionLogEvent.Direction;
+import io.github.tlavu2004.testmailserver.ui.FxMessages;
+import io.github.tlavu2004.testmailserver.ui.I18n;
 import io.github.tlavu2004.testmailserver.ui.event.UIEventBus;
 
 /**
@@ -62,9 +67,6 @@ abstract class ServerPane extends BorderPane {
      */
     private static final int LOG_VIEW_MAXSIZE = 10000;
 
-    protected final ResourceBundle superBundle = ResourceBundle.getBundle(ServerPane.class.getName());
-    protected final ResourceBundle bundle;
-
     protected final BooleanProperty startedProperty = new SimpleBooleanProperty();
 
     protected final HBox titlePane;
@@ -76,16 +78,18 @@ abstract class ServerPane extends BorderPane {
 
     /**
      * Creates a server pane.
+     *
+     * @param serverTitle localized server heading
+     * @param portTooltip localized protocol-specific port hint
      */
-    public ServerPane() {
-        this.bundle = ResourceBundle.getBundle(getClass().getName());
+    protected ServerPane(Label serverTitle, Tooltip portTooltip) {
         getStyleClass().add("server-pane");
 
         // Top pane
         titlePane = new HBox();
         titlePane.getStyleClass().add("title-pane");
 
-        title = new Label(getString("title"));
+        title = serverTitle;
         title.getStyleClass().add("title");
         title.prefWidthProperty().bind(titlePane.widthProperty());
         titlePane.getChildren().add(title);
@@ -99,10 +103,10 @@ abstract class ServerPane extends BorderPane {
         });
         portField.setPrefWidth(60);
         portField.minWidthProperty().bind(portField.prefWidthProperty());
-        portField.setTooltip(new Tooltip(getString("port.tooltip")));
+        portField.setTooltip(portTooltip);
         portField.disableProperty().bind(startedProperty);
 
-        final Label portTitle = new Label(getString("port.title"));
+        final Label portTitle = FxMessages.label("server.port.title");
         portTitle.setLabelFor(portField);
         portTitle.setMinWidth(Region.USE_PREF_SIZE);
         portTitle.setTooltip(portField.getTooltip());
@@ -111,10 +115,10 @@ abstract class ServerPane extends BorderPane {
         titlePane.getChildren().add(portField);
 
         final Image startImage = new Image(resourceUrl("/icons/actions/start.png"));
-        final Tooltip startTooltip = new Tooltip(getString("startButton.tooltip"));
+        final Tooltip startTooltip = FxMessages.tooltip("server.start.tooltip");
 
         final Image stopImage = new Image(resourceUrl("/icons/actions/stop.png"));
-        final Tooltip stopTooltip = new Tooltip(getString("stopButton.tooltip"));
+        final Tooltip stopTooltip = FxMessages.tooltip("server.stop.tooltip");
 
         startStopButton = new Hyperlink();
         startStopButton.setGraphic(new ImageView(startImage));
@@ -157,37 +161,46 @@ abstract class ServerPane extends BorderPane {
      * @param start {@code true} to start the server
      */
     protected void startStopServer(boolean start) {
-        if (start) {
-            final String port = portField.getText();
-            if (!port.isEmpty()) {
-                try {
-                    startServer(Integer.parseInt(port));
-                } catch (Exception ex) {
-                    final Alert alert = new Alert(Alert.AlertType.ERROR);
-                    alert.setTitle(getString("errorAlert.title"));
-                    alert.setHeaderText(getString("errorAlert.headerText"));
-                    alert.setContentText(ex.getMessage());
-                    alert.showAndWait();
-                }
-            }
-        } else {
+        if (!start) {
             stopServer();
+            startedProperty.set(false);
+            return;
         }
-        startedProperty.set(start);
+
+        String input = portField.getText();
+        var logger = LoggerFactory.getLogger(getClass());
+        final int port;
+        try {
+            port = Integer.parseInt(input);
+            if (port < 0 || port > 65535) {
+                throw new NumberFormatException();
+            }
+        } catch (NumberFormatException ex) {
+            logger.warn("Invalid port '{}'. Expected a number from 0 to 65535.", input);
+            showStartError();
+            return;
+        }
+
+        try {
+            startServer(port);
+            startedProperty.set(true);
+        } catch (BindException ex) {
+            logger.error("Could not bind port {}: {}", port, ex.getMessage());
+            logger.debug("Server bind failure", ex);
+            showStartError();
+        } catch (Exception ex) {
+            logger.error("Could not start server on port {}", port, ex);
+            showStartError();
+        }
     }
 
-    /**
-     * Gets a string from derived class resource bundle or from self resource bundle.
-     *
-     * @param key string key
-     * @return string value
-     */
-    protected String getString(String key) {
-        try {
-            return bundle.getString(key);
-        } catch (Exception ex) {
-            return superBundle.getString(key);
-        }
+    private void showStartError() {
+        final Alert alert = new Alert(Alert.AlertType.ERROR);
+        alert.setTitle(I18n.get("server.error.title"));
+        alert.setHeaderText(I18n.get("server.error.header"));
+        alert.setContentText(I18n.get("server.error.hint"));
+        alert.getButtonTypes().setAll(new ButtonType(I18n.get("server.error.close"), ButtonBar.ButtonData.OK_DONE));
+        alert.showAndWait();
     }
 
     protected void onSessionCreated(String sessionId) {
