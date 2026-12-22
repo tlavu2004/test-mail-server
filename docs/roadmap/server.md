@@ -2,9 +2,9 @@
 
 [Current architecture](../architecture/architecture.md)
 
-## Developer tooling after PR #7
+## Developer tooling
 
-- [ ] Open a separate PR after [#7](https://github.com/tlavu2004/test-mail-server/pull/7) merges. Add Maven Wrapper profiles for GUI and console launches and document IDE-independent commands in `docs/development/running.md`. Verify both modes from a terminal with JDK 25, without an IDE or a manually configured JavaFX SDK.
+- [x] Add [Maven Wrapper launch profiles](../development/running.md) for GUI and console. Verify both modes from a terminal with JDK 25, without an IDE or a manually configured JavaFX SDK.
 
 ## Server improvements
 
