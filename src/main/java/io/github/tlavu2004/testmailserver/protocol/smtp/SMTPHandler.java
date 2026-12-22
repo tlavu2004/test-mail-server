@@ -37,6 +37,7 @@ import io.netty.handler.timeout.IdleState;
 import io.netty.handler.timeout.IdleStateEvent;
 import io.netty.util.Attribute;
 import io.netty.util.AttributeKey;
+import io.netty.util.CharsetUtil;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -148,10 +149,10 @@ public class SMTPHandler extends ChannelInboundHandlerAdapter {
     public void channelRead(ChannelHandlerContext ctx, Object msg) {
         final Channel channel = ctx.channel();
         final String channelId = channel.id().toString();
-        logger.debug("<<: {}", msg);
-
         final String message = msg.toString();
-        events.accept(new SMTPSessionLogEvent(channelId, Direction.CLIENT, message));
+        final String display = new String(message.getBytes(CharsetUtil.ISO_8859_1), CharsetUtil.UTF_8);
+        logger.debug("<<: {}", display);
+        events.accept(new SMTPSessionLogEvent(channelId, Direction.CLIENT, display));
 
         final Attribute<State> attr = channel.attr(AttributeKey.valueOf("state"));
         final State state = attr.get();
@@ -170,11 +171,8 @@ public class SMTPHandler extends ChannelInboundHandlerAdapter {
                 }
                 response = "250 " + length + " bytes accepted\r\n";
             } else {
-                if (message.equals("..")) {
-                    state.data(".\r\n");
-                } else {
-                    state.data(message + "\r\n");
-                }
+                // Remove the SMTP transparency dot before storing the line.
+                state.data((message.startsWith("..") ? message.substring(1) : message) + "\r\n");
                 return;
             }
         } else {
@@ -248,7 +246,7 @@ public class SMTPHandler extends ChannelInboundHandlerAdapter {
                     file = File.createTempFile("mail", ".msg");
                     stream = new FileOutputStream(file);
                 }
-                stream.write(message.getBytes());
+                stream.write(message.getBytes(CharsetUtil.ISO_8859_1));
             } catch (IOException ex) {
                 logger.error("Could not write data to file '{}': {}", file, ex.getMessage());
                 throw new RuntimeException(ex);
