@@ -13,18 +13,56 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.TimeUnit;
 
+import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.junit.jupiter.api.Timeout;
 import org.junit.jupiter.api.io.TempDir;
 
 import static java.nio.charset.StandardCharsets.US_ASCII;
+import static java.nio.charset.StandardCharsets.UTF_8;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.junit.jupiter.api.Assertions.fail;
 
 class PackagedProtocolIT {
     private static final String USER = "MixedCase@example.com";
+
+    @Test
+    @Timeout(45)
+    void localizedHelpAndErrorsRespectSavedChoiceAndOverrides(@TempDir Path home) throws Exception {
+        assertTrue(runCli(home, 0, "-h").contains("Usage:"));
+        var file = home.resolve(".config/test-mail-server/language");
+        Files.createDirectories(file.getParent());
+        Files.writeString(file, "vi");
+        assertTrue(runCli(home, 0, "--help").contains("Cách dùng:"));
+        assertTrue(runCli(home, 0, "--help", "--language", "ru").contains("Использование:"));
+        assertTrue(runCli(home, 0, "-l", "en", "-h").contains("Show this help"));
+        assertTrue(runCli(home, 2, "--unknown", "-l", "vi").contains("Tùy chọn không xác định"));
+        assertTrue(runCli(home, 2, "-l", "ru", "-p").contains("Не указано значение"));
+        assertTrue(runCli(home, 2, "-c", "-s", "70000").contains("Cổng của -s"));
+        assertTrue(runCli(home, 2, "-l", "zz").contains("Ngôn ngữ không được hỗ trợ"));
+        assertEquals("vi", Files.readString(file));
+    }
+
+    private static String runCli(Path home, int status, String... arguments) throws Exception {
+        var args = new ArrayList<>(List.of(ProcessHandle.current().info().command().orElseThrow(),
+            "-Duser.home=" + home, "-Duser.language=zz",
+            "-jar", System.getProperty("server.jar")));
+        args.addAll(List.of(arguments));
+        var output = home.resolve("cli.log");
+        var process = new ProcessBuilder(args).redirectErrorStream(true).redirectOutput(output.toFile()).start();
+        try {
+            assertTrue(process.waitFor(10, TimeUnit.SECONDS));
+            var text = Files.readString(output, UTF_8);
+            assertEquals(status, process.exitValue(), text);
+            return text;
+        } finally {
+            if (process.isAlive()) {
+                process.destroyForcibly().waitFor();
+            }
+        }
+    }
 
     @ParameterizedTest
     @ValueSource(strings = {"", "-l vi", "--language ru", "--language en"})

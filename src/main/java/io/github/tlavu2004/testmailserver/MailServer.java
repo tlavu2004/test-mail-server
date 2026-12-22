@@ -17,7 +17,9 @@
 package io.github.tlavu2004.testmailserver;
 
 import java.io.File;
+import java.io.PrintWriter;
 import java.net.InetSocketAddress;
+import java.nio.charset.StandardCharsets;
 import java.util.function.Consumer;
 
 import io.netty.bootstrap.ServerBootstrap;
@@ -36,8 +38,10 @@ import io.netty.handler.timeout.IdleStateHandler;
 import io.netty.util.CharsetUtil;
 import org.apache.commons.cli.CommandLine;
 import org.apache.commons.cli.DefaultParser;
+import org.apache.commons.cli.MissingArgumentException;
 import org.apache.commons.cli.Options;
-import org.apache.commons.cli.help.HelpFormatter;
+import org.apache.commons.cli.ParseException;
+import org.apache.commons.cli.UnrecognizedOptionException;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -111,18 +115,62 @@ public class MailServer {
 
     private static Options createOptions(File mailboxesDir) {
         final Options options = new Options();
-        options.addOption("h", "help", false, "This help");
-        options.addOption("l", "language", true, "Desktop language (en, vi or ru). Defaults to the JVM locale");
-        options.addOption("s", "smtp-port", true,
-            "SMTP port to listen to");
-        options.addOption("sr", "smtp-redirect", false,
-            "Redirect all incoming messages to sender");
-        options.addOption("p", "pop3-port", true,
-            "POP3 port to listen to");
-        options.addOption("c", "console", false, "Start application in console mode with no GUI");
-        options.addOption("m", "mail-dir", true,
-            "Directory to store mailboxes. Default is " + mailboxesDir.getPath());
+        options.addOption("h", "help", false, I18n.get("cli.help"));
+        options.addOption("l", "language", true, I18n.get("cli.language"));
+        options.addOption("s", "smtp-port", true, I18n.get("cli.smtp"));
+        options.addOption("sr", "smtp-redirect", false, I18n.get("cli.redirect"));
+        options.addOption("p", "pop3-port", true, I18n.get("cli.pop3"));
+        options.addOption("c", "console", false, I18n.get("cli.console"));
+        options.addOption("m", "mail-dir", true, I18n.get("cli.directory").formatted(mailboxesDir.getPath()));
         return options;
+    }
+
+    private static void printHelp(File directory) {
+        var output = new PrintWriter(System.out, true, StandardCharsets.UTF_8);
+        output.println(I18n.get("cli.usage"));
+        for (var option : createOptions(directory).getOptions()) {
+            var label = "-" + option.getOpt() + ", --" + option.getLongOpt()
+                + (option.hasArg() ? " " + I18n.get("cli.value") : "");
+            output.printf("  %-32s %s%n", label, option.getDescription());
+        }
+    }
+
+    private static void argumentError(String message, File directory) {
+        new PrintWriter(System.err, true, StandardCharsets.UTF_8).println(message);
+        printHelp(directory);
+        System.exit(2);
+    }
+
+    // A parse failure can precede the language option. Recover it for diagnostics.
+    private static void selectDiagnosticLanguage(String[] args) {
+        for (int i = 0; i < args.length; i++) {
+            String arg = args[i];
+            if ("--".equals(arg)) {
+                break;
+            }
+            if (("-l".equals(arg) || "--language".equals(arg)) && i + 1 < args.length) {
+                I18n.selectLanguage(args[i + 1]);
+                return;
+            }
+            if (arg.startsWith("--language=")) {
+                I18n.selectLanguage(arg.substring("--language=".length()));
+                return;
+            }
+        }
+    }
+
+    private static int port(CommandLine command, String option) {
+        if (!command.hasOption(option)) {
+            return 0;
+        }
+        String value = command.getOptionValue(option);
+        if (value.matches("[0-9]{1,5}")) {
+            int port = Integer.parseInt(value);
+            if (port <= 65535) {
+                return port;
+            }
+        }
+        throw new IllegalArgumentException(I18n.get("cli.portError").formatted(option, value));
     }
 
     /**
@@ -135,26 +183,43 @@ public class MailServer {
         File mailboxesDir = new File(
             System.getProperty("user.dir", System.getProperty("user.home")), ".test-mail-server");
 
-        // Parse command line arguments
-        final Options options = createOptions(mailboxesDir);
-
+        I18n.loadPreference();
         final CommandLine cmdLine;
+        final int smtpPort;
+        final int pop3Port;
         try {
-            cmdLine = new DefaultParser().parse(options, args);
-        } catch (Exception ex) {
-            HelpFormatter.builder().get().printHelp("test-mail-server", null, options, null, true);
+            cmdLine = new DefaultParser().parse(createOptions(mailboxesDir), args);
+            if (cmdLine.hasOption("l")) {
+                I18n.selectLanguage(cmdLine.getOptionValue("l"));
+            }
+            if (cmdLine.hasOption("h")) {
+                printHelp(mailboxesDir);
+                return;
+            }
+            if (!cmdLine.getArgList().isEmpty()) {
+                throw new IllegalArgumentException(I18n.get("cli.unexpected").formatted(cmdLine.getArgs()[0]));
+            }
+            smtpPort = port(cmdLine, "s");
+            pop3Port = port(cmdLine, "p");
+            if (cmdLine.hasOption("c") && smtpPort == 0 && pop3Port == 0) {
+                throw new IllegalArgumentException(I18n.get("cli.noPorts"));
+            }
+        } catch (ParseException ex) {
+            try {
+                selectDiagnosticLanguage(args);
+            } catch (IllegalArgumentException ignored) {
+                // Keep the saved or system language for malformed language options.
+            }
+            String message = switch (ex) {
+                case MissingArgumentException missing ->
+                    I18n.get("cli.missing").formatted(missing.getOption().getOpt());
+                case UnrecognizedOptionException unknown -> I18n.get("cli.unknown").formatted(unknown.getOption());
+                default -> I18n.get("cli.invalid");
+            };
+            argumentError(message, mailboxesDir);
             return;
-        }
-
-        if (cmdLine.hasOption("h")) {
-            HelpFormatter.builder().get().printHelp("test-mail-server", null, options, null, true);
-            return;
-        }
-
-        try {
-            I18n.selectLanguage(cmdLine.getOptionValue("l"));
         } catch (IllegalArgumentException ex) {
-            System.err.println(ex.getMessage());
+            argumentError(ex.getMessage(), mailboxesDir);
             return;
         }
 
@@ -169,19 +234,11 @@ public class MailServer {
         final MailServer server = new MailServer(mailboxesDir, events);
         server.setRedirectToSender(cmdLine.hasOption("sr"));
 
-        int port = Integer.parseInt(cmdLine.getOptionValue("s", "0"));
-        if (port > 0) {
-            server.startSMTP(port);
+        if (smtpPort > 0) {
+            server.startSMTP(smtpPort);
         }
-
-        port = Integer.parseInt(cmdLine.getOptionValue("p", "0"));
-        if (port > 0) {
-            server.startPOP3(port);
-        }
-
-        if (server.smtpChannel == null && server.pop3Channel == null && cmdLine.hasOption("c")) {
-            HelpFormatter.builder().get().printHelp("test-mail-server", null, options, null, true);
-            return;
+        if (pop3Port > 0) {
+            server.startPOP3(pop3Port);
         }
 
         if (!cmdLine.hasOption("c")) {
