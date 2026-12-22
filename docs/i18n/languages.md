@@ -1,44 +1,61 @@
-# Desktop languages
+# Desktop and CLI languages
 
-## Select a language
+## Switch languages while the server is running
 
-Choose English (`en`), Vietnamese (`vi`) or Russian (`ru`) when launching the desktop.
-Place the application option after the JAR name.
+Open **Language** (Vietnamese **Ngôn ngữ**, Russian **Язык**) and select
+**English**, **Tiếng Việt** or **Русский**. JavaFX updates the window title,
+tabs, labels and tooltips in place. The selected tab, ports, mailbox and
+connections stay active.
+
+The menu saves the language code in `.config/test-mail-server/language` under
+the Java user home, for example `%USERPROFILE%\.config\test-mail-server\language`
+on Windows. Delete that file to restore automatic selection on the next launch.
+An unreadable or invalid preference falls back to the JVM locale. If saving
+fails, the menu choice still applies to the current window.
+
+## Override the language for one launch
+
+1. An explicit `-l` or `--language` option wins for this launch.
+2. Otherwise the desktop and CLI read the last saved menu choice.
+3. With no saved choice they use the JVM locale.
+4. Unsupported JVM locales use English.
+
+Only menu choices write the preference. An explicit option accepts `en`,
+`vi` or `ru` regardless of case. An invalid explicit code reports an error in
+the saved or default language and exits with status 2 before opening ports.
 
 ```sh
-java --module-path /path/to/javafx-sdk/lib --add-modules javafx.controls --enable-native-access=javafx.graphics -jar target/test-mail-server-2.0.0-SNAPSHOT.jar --language vi
+java -jar target/test-mail-server-2.0.0-SNAPSHOT.jar --help --language vi
+java -jar target/test-mail-server-2.0.0-SNAPSHOT.jar -l ru -c -s 2225 -p 3335
+java --module-path /path/to/javafx-sdk/lib --add-modules javafx.controls --enable-native-access=javafx.graphics -jar target/test-mail-server-2.0.0-SNAPSHOT.jar -l vi
 ```
 
-The short form `-l vi` works too. Restart the application to change the display language.
+Help and argument errors are written in UTF-8. In a Windows terminal using a
+legacy code page, run `chcp 65001` first if accented characters appear garbled.
 
-| JVM option before `-jar` | Application option after the JAR | Desktop result |
-| --- | --- | --- |
-| `-Duser.language=ru` | `--language vi` | Vietnamese |
-| `-Duser.language=vi` | `-l en` | English |
-| `-Duser.language=ru` | omitted | Russian |
-| `-Duser.language=zz` | omitted | English fallback |
-
-Codes are case-insensitive. An unsupported explicit code such as `--language zz`
-reports an error and stops startup before opening ports. With no explicit option,
-the JVM locale determines which bundle to load. The choice applies only to desktop
-messages and leaves the JVM default locale unchanged.
+The first command prints Vietnamese help without JavaFX. To try a localized
+validation error, run the same command with `-s invalid` in place of `--help`.
+The second command starts a console server. Technical logs remain in English.
+The third launches the desktop in Vietnamese.
 
 ## Internationalization and localization
 
-**Internationalization (i18n)** provides shared keys, locale selection and fallback.
-**Localization (l10n)** supplies the wording for each language, including labels,
-tooltips and the startup error dialog. The dialog suggests checking the port and
-logs. Technical exception details stay in the log.
+**Internationalization (i18n)** provides shared keys, locale selection and
+fallback. [I18n](../../src/main/java/io/github/tlavu2004/testmailserver/ui/I18n.java)
+works without JavaFX. [FxMessages](../../src/main/java/io/github/tlavu2004/testmailserver/ui/FxMessages.java)
+binds desktop text to an observable locale. The JVM locale stays unchanged.
 
-Console mode accepts the same language option without loading a JavaFX window.
-CLI help and technical logs remain in English. The language setting does not
-translate SMTP or POP3 replies, message contents, ports or identifiers.
+**Localization (l10n)** supplies the wording for labels, tooltips, dialogs,
+help and argument errors. SMTP and POP3 replies, mail contents, ports and
+identifiers stay independent of language.
 
-## How lookup works
+**Deferred scope.** Right-to-left (RTL) layout and locale-specific pluralization
+are not implemented in PR #7. All three current languages use left-to-right
+layout. The current messages do not require count-dependent grammatical forms.
 
-All panes call [I18n.get](../../src/main/java/io/github/tlavu2004/testmailserver/ui/I18n.java)
-with a feature key such as `smtp.redirect.title`. The three UTF-8 files live in
-[src/main/resources/i18n](../../src/main/resources/i18n).
+## Translation files
+
+The three UTF-8 bundles live in [src/main/resources/i18n](../../src/main/resources/i18n).
 
 | Language | File |
 | --- | --- |
@@ -47,7 +64,7 @@ with a feature key such as `smtp.redirect.title`. The three UTF-8 files live in
 | Russian | `messages_ru.properties` |
 
 For `vi-VN`, Java tries the region, then Vietnamese, then the English root.
-An unsupported language uses English. A key missing from the entire chain
+An unsupported JVM locale uses English. A key missing from the entire chain
 raises `MissingResourceException`, which makes misspellings visible.
 
 Use `server.*` for shared server controls and `smtp.*` or `pop3.*` for protocol-specific
@@ -58,9 +75,19 @@ Renaming a pane class leaves its translation keys unchanged.
 
 1. Copy `messages.properties` to `messages_<language>.properties`, for example `messages_fr.properties`.
 2. Translate the values in UTF-8. Keep every key and avoid blank values.
-3. Register the language code in `I18n.selectLanguage` and update CLI help and documentation.
+3. Update `I18n.selectLanguage`, `I18n.language`, the menu in `Application`, CLI help and documentation.
 4. Add the suffix to [I18nTest](../../src/test/java/io/github/tlavu2004/testmailserver/ui/I18nTest.java)
    and check a representative label with a regional locale such as `fr-FR`.
 5. Run `./mvnw clean verify` or `.\mvnw.cmd clean verify` on Windows.
    The coverage test reads files directly so inherited English values cannot hide missing translations.
 6. Launch the rebuilt JAR with `--language fr` and check tabs, labels and tooltips.
+
+## Detect unused and missing keys
+
+During `mvnw test`, `I18nTest` parses production Java source with the JDK
+compiler and compares literal keys in `I18n.get`, `FxMessages.text`,
+`FxMessages.label` and `FxMessages.tooltip` against the English bundle.
+Missing and unused keys fail the build. Calls inside comments and test code
+do not count. Keep keys as string literals at the call site. If you add another
+lookup helper, register it in the scanner as well. A separate test checks the
+other bundles directly for missing, extra or blank entries.

@@ -7,7 +7,7 @@ Architecture guide · [English](docs/architecture/architecture.md) · [Tiếng V
 
 Possible future improvements · [English](docs/roadmap/server.md) · [Tiếng Việt](docs/roadmap/server.vi.md)
 
-[Desktop languages](docs/i18n/languages.md)
+[Desktop and CLI languages](docs/i18n/languages.md)
 
 ## Build and run
 
@@ -49,10 +49,17 @@ the JavaFX SDK's `lib` directory (tested with OpenJFX 25.0.5 on Windows).
 java --module-path /path/to/javafx-sdk/lib --add-modules javafx.controls --enable-native-access=javafx.graphics -jar target/test-mail-server-2.0.0-SNAPSHOT.jar
 ```
 
-Append `--language vi` or `-l vi` to the desktop command for Vietnamese. Use `en` for
-English or `ru` for Russian. Without this option the UI follows the JVM locale
-and falls back to English. The [language guide](docs/i18n/languages.md) explains
-internationalization (shared message lookup) and localization (translated UI text).
+Choose **Language → Tiếng Việt** in the desktop window to switch immediately.
+The app saves menu choices for future launches, including command-line help.
+Use `--language vi` or `-l vi` to override the saved language for one launch.
+
+```sh
+java -jar target/test-mail-server-2.0.0-SNAPSHOT.jar --help --language vi
+```
+
+Language selection follows the CLI option, saved preference, JVM locale and
+English fallback, in that order. The [language guide](docs/i18n/languages.md)
+covers preference storage, translation checks and the deferred RTL and pluralization work.
 SMTP and POP3 replies and message contents are independent of the UI language.
 
 ## Project layout
@@ -79,14 +86,14 @@ is excluded from the application JAR.
 - Netty 4.2 handles network I/O. Integration tests use JUnit Jupiter 6 and Jakarta Mail.
 - Server startup waits for the socket to bind and reports port conflicts immediately.
 - Tests use temporary mailboxes and dynamically allocated ports.
-- The Maven group is now io.github.tlavu2004. Java callers must update imports. The main class is io.github.tlavu2004.testmailserver.MailServer. Existing CLI flags are preserved. The desktop also accepts `-l` or `--language`.
+- The Maven group is now io.github.tlavu2004. Java callers must update imports. The main class is io.github.tlavu2004.testmailserver.MailServer. Existing CLI flags are preserved. The desktop and CLI accept `-l` or `--language`.
 
 ## Command-line arguments
 
 Argument                              | Description
 --------------------------------------|------------
 -h, --help                            | Show help
--l, --language **&lt;code&gt;**        | Desktop language (`en`, `vi`, `ru`). Overrides the JVM locale.
+-l, --language **&lt;code&gt;**        | Language for menus, help and argument errors (`en`, `vi`, `ru`). Overrides the saved choice for one run.
 -s, --smtp-port **&lt;port&gt;**      | Start the SMTP server on the given port
 -sr, --smtp-redirect                  | Redirect all incoming messages to the sender's mailbox
 -p, --pop3-port **&lt;port&gt;**      | Start the POP3 server on the given port
