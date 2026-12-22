@@ -2,7 +2,13 @@
 
 [Current architecture](../architecture/architecture.md)
 
-These improvements are unscheduled. Check an item once its implementation and verification steps are complete. If you regularly test delivery to multiple recipients, start with the first item.
+## Developer tooling after PR #7
+
+- [ ] Open a separate PR after [#7](https://github.com/tlavu2004/test-mail-server/pull/7) merges. Add Maven Wrapper profiles for GUI and console launches and document IDE-independent commands in `docs/development/running.md`. Verify both modes from a terminal with JDK 25, without an IDE or a manually configured JavaFX SDK.
+
+## Server improvements
+
+These server improvements are unscheduled. Check an item once its implementation and verification steps are complete. If you regularly test delivery to multiple recipients, start with the first item.
 
 - [ ] [Handle partial delivery to multiple recipients](#1-multi-recipient-delivery)
 - [ ] [Move slow disk operations off Netty workers](#2-disk-io-on-netty-workers)
