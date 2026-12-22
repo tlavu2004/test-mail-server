@@ -11,6 +11,11 @@
     <properties>
         <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
         <maven.compiler.release>25</maven.compiler.release>
+        <server.mainClass>io.github.tlavu2004.testmailserver.MailServer</server.mainClass>
+        <smtp.port>2225</smtp.port>
+        <pop3.port>3335</pop3.port>
+        <server.language>en</server.language>
+        <mail.dir>${project.basedir}/data/mailbox</mail.dir>
     </properties>
 
     <dependencies>
@@ -64,7 +69,88 @@
         </dependency>
     </dependencies>
 
+    <profiles>
+        <profile>
+            <id>gui</id>
+            <build>
+                <defaultGoal>compile exec:exec</defaultGoal>
+                <plugins>
+                    <plugin>
+                        <groupId>org.codehaus.mojo</groupId>
+                        <artifactId>exec-maven-plugin</artifactId>
+                        <configuration>
+                            <classpathScope>compile</classpathScope>
+                            <arguments>
+                                <argument>--module-path</argument>
+                                <modulepath>
+                                    <dependencies>
+                                        <dependency>org.openjfx:javafx-base</dependency>
+                                        <dependency>org.openjfx:javafx-graphics</dependency>
+                                        <dependency>org.openjfx:javafx-controls</dependency>
+                                    </dependencies>
+                                </modulepath>
+                                <argument>--add-modules=javafx.controls</argument>
+                                <argument>--enable-native-access=javafx.graphics</argument>
+                                <argument>-cp</argument>
+                                <classpath/>
+                                <argument>${server.mainClass}</argument>
+                                <argument>--smtp-port</argument>
+                                <argument>${smtp.port}</argument>
+                                <argument>--pop3-port</argument>
+                                <argument>${pop3.port}</argument>
+                                <argument>--language</argument>
+                                <argument>${server.language}</argument>
+                                <argument>--mail-dir</argument>
+                                <argument>${mail.dir}</argument>
+                            </arguments>
+                        </configuration>
+                    </plugin>
+                </plugins>
+            </build>
+        </profile>
+        <profile>
+            <id>console</id>
+            <build>
+                <defaultGoal>compile exec:exec</defaultGoal>
+                <plugins>
+                    <plugin>
+                        <groupId>org.codehaus.mojo</groupId>
+                        <artifactId>exec-maven-plugin</artifactId>
+                        <configuration>
+                            <arguments>
+                                <argument>-cp</argument>
+                                <classpath/>
+                                <argument>${server.mainClass}</argument>
+                                <argument>-c</argument>
+                                <argument>--smtp-port</argument>
+                                <argument>${smtp.port}</argument>
+                                <argument>--pop3-port</argument>
+                                <argument>${pop3.port}</argument>
+                                <argument>--language</argument>
+                                <argument>${server.language}</argument>
+                                <argument>--mail-dir</argument>
+                                <argument>${mail.dir}</argument>
+                            </arguments>
+                        </configuration>
+                    </plugin>
+                </plugins>
+            </build>
+        </profile>
+    </profiles>
+
     <build>
+        <pluginManagement>
+            <plugins>
+                <plugin>
+                    <groupId>org.codehaus.mojo</groupId>
+                    <artifactId>exec-maven-plugin</artifactId>
+                    <version>3.6.3</version>
+                    <configuration>
+                        <executable>${java.home}/bin/java</executable>
+                    </configuration>
+                </plugin>
+            </plugins>
+        </pluginManagement>
         <plugins>
             <plugin>
                 <groupId>org.apache.maven.plugins</groupId>
@@ -169,7 +255,7 @@
                                         <!-- Write localized CLI text to Windows consoles via WriteConsoleW. -->
                                         <Enable-Native-Access>ALL-UNNAMED</Enable-Native-Access>
                                     </manifestEntries>
-                                    <mainClass>io.github.tlavu2004.testmailserver.MailServer</mainClass>
+                                    <mainClass>${server.mainClass}</mainClass>
                                 </transformer>
                             </transformers>
                         </configuration>
