@@ -17,6 +17,7 @@
 package io.github.tlavu2004.testmailserver;
 
 import java.io.File;
+import java.io.IOException;
 import java.net.InetSocketAddress;
 import java.util.function.Consumer;
 
@@ -37,6 +38,7 @@ import io.netty.util.CharsetUtil;
 import org.apache.commons.cli.CommandLine;
 import org.apache.commons.cli.DefaultParser;
 import org.apache.commons.cli.MissingArgumentException;
+import org.apache.commons.cli.Option;
 import org.apache.commons.cli.Options;
 import org.apache.commons.cli.ParseException;
 import org.apache.commons.cli.UnrecognizedOptionException;
@@ -115,6 +117,7 @@ public class MailServer {
         final Options options = new Options();
         options.addOption("h", "help", false, I18n.get("cli.help"));
         options.addOption("l", "language", true, I18n.get("cli.language"));
+        options.addOption(null, "set-language", true, I18n.get("cli.setLanguage"));
         options.addOption("s", "smtp-port", true, I18n.get("cli.smtp"));
         options.addOption("sr", "smtp-redirect", false, I18n.get("cli.redirect"));
         options.addOption("p", "pop3-port", true, I18n.get("cli.pop3"));
@@ -123,10 +126,14 @@ public class MailServer {
         return options;
     }
 
+    private static String optionName(Option option) {
+        return option.getOpt() == null ? "--" + option.getLongOpt() : "-" + option.getOpt();
+    }
+
     private static void printHelp(File directory) {
         var output = new StringBuilder(I18n.get("cli.usage")).append(System.lineSeparator());
         for (var option : createOptions(directory).getOptions()) {
-            var label = "-" + option.getOpt() + ", --" + option.getLongOpt()
+            var label = optionName(option) + (option.getOpt() == null ? "" : ", --" + option.getLongOpt())
                 + (option.hasArg() ? " " + I18n.get("cli.value") : "");
             output.append("  %-32s %s%n".formatted(label, option.getDescription()));
         }
@@ -197,6 +204,22 @@ public class MailServer {
             if (!cmdLine.getArgList().isEmpty()) {
                 throw new IllegalArgumentException(I18n.get("cli.unexpected").formatted(cmdLine.getArgs()[0]));
             }
+            if (cmdLine.hasOption("set-language")) {
+                if (cmdLine.getOptions().length != 1) {
+                    throw new IllegalArgumentException(I18n.get("cli.setLanguageAlone"));
+                }
+                I18n.selectLanguage(cmdLine.getOptionValue("set-language"));
+                try {
+                    I18n.rememberLanguage();
+                } catch (IOException | SecurityException ex) {
+                    CliOutput.write(System.err, I18n.get("language.saveError") + System.lineSeparator());
+                    System.exit(1);
+                    return;
+                }
+                CliOutput.write(System.out, I18n.get("cli.languageSaved").formatted(I18n.language())
+                    + System.lineSeparator());
+                return;
+            }
             smtpPort = port(cmdLine, "s");
             pop3Port = port(cmdLine, "p");
             if (cmdLine.hasOption("c") && smtpPort == 0 && pop3Port == 0) {
@@ -210,7 +233,7 @@ public class MailServer {
             }
             String message = switch (ex) {
                 case MissingArgumentException missing ->
-                    I18n.get("cli.missing").formatted(missing.getOption().getOpt());
+                    I18n.get("cli.missing").formatted(optionName(missing.getOption()));
                 case UnrecognizedOptionException unknown -> I18n.get("cli.unknown").formatted(unknown.getOption());
                 default -> I18n.get("cli.invalid");
             };

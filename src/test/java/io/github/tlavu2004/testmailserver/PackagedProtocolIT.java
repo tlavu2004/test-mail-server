@@ -53,6 +53,22 @@ class PackagedProtocolIT {
         assertEquals("vi", Files.readString(file));
     }
 
+    @Test
+    @Timeout(45)
+    void setLanguagePersistsAcrossLaunchesAndRejectsInvalidChanges(@TempDir Path home) throws Exception {
+        var file = home.resolve(".config/test-mail-server/language");
+        assertTrue(runCli(home, 0, "--set-language", "RU").contains("Сохранён язык по умолчанию: ru"));
+        assertTrue(runCli(home, 0, "--help").contains("Использование:"));
+        assertTrue(runCli(home, 0, "--help", "-l", "vi").contains("Cách dùng:"));
+        assertTrue(runCli(home, 0, "--help").contains("Использование:"));
+        assertTrue(runCli(home, 2, "--set-language").contains("Не указано значение для --set-language"));
+        runCli(home, 2, "--set-language", "zz");
+        runCli(home, 2, "--set-language", "en", "-c");
+        assertEquals("ru", Files.readString(file));
+        assertTrue(runCli(home, 0, "--set-language=vi").contains("Đã lưu ngôn ngữ mặc định: vi"));
+        assertEquals("vi", Files.readString(file));
+    }
+
     private static String runCli(Path home, int status, String... arguments) throws Exception {
         var args = new ArrayList<>(List.of(ProcessHandle.current().info().command().orElseThrow(),
             "-Duser.home=" + home, "-Duser.language=zz",

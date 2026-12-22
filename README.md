@@ -51,6 +51,7 @@ java --module-path /path/to/javafx-sdk/lib --add-modules javafx.controls --enabl
 
 Choose **Language → Tiếng Việt** in the desktop window to switch immediately.
 The app saves menu choices for future launches, including command-line help.
+To save the same preference from the CLI, run the JAR with `--set-language vi`.
 Use `--language vi` or `-l vi` to override the saved language for one launch.
 
 ```sh
@@ -94,6 +95,7 @@ Argument                              | Description
 --------------------------------------|------------
 -h, --help                            | Show help
 -l, --language **&lt;code&gt;**        | Language for menus, help and argument errors (`en`, `vi`, `ru`). Overrides the saved choice for one run.
+--set-language **&lt;code&gt;**       | Save the default language for GUI and CLI and exit. Use this option alone.
 -s, --smtp-port **&lt;port&gt;**      | Start the SMTP server on the given port
 -sr, --smtp-redirect                  | Redirect all incoming messages to the sender's mailbox
 -p, --pop3-port **&lt;port&gt;**      | Start the POP3 server on the given port

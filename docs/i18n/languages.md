@@ -13,14 +13,31 @@ on Windows. Delete that file to restore automatic selection on the next launch.
 An unreadable or invalid preference falls back to the JVM locale. If saving
 fails, the menu choice still applies to the current window.
 
+## Save a default from the CLI
+
+Run `--set-language` on its own to write the same preference as the desktop
+menu. The command exits without launching JavaFX or opening server ports.
+A running window picks up the saved choice on its next launch.
+
+```sh
+java -jar target/test-mail-server-2.0.0-SNAPSHOT.jar --set-language ru
+java -jar target/test-mail-server-2.0.0-SNAPSHOT.jar --help
+java -jar target/test-mail-server-2.0.0-SNAPSHOT.jar --help -l vi
+java -jar target/test-mail-server-2.0.0-SNAPSHOT.jar --help
+```
+
+The three help screens appear in Russian, Vietnamese and Russian. Run
+`--set-language vi` to make Vietnamese the default again. A write failure
+exits with status 1. An invalid language leaves the saved choice intact.
+
 ## Override the language for one launch
 
 1. An explicit `-l` or `--language` option wins for this launch.
-2. Otherwise the desktop and CLI read the last saved menu choice.
+2. Otherwise the desktop and CLI read the last saved choice.
 3. With no saved choice they use the JVM locale.
 4. Unsupported JVM locales use English.
 
-Only menu choices write the preference. An explicit option accepts `en`,
+Both language options accept `en`,
 `vi` or `ru` regardless of case. An invalid explicit code reports an error in
 the saved or default language and exits with status 2 before opening ports.
 
