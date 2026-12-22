@@ -6,6 +6,7 @@ import java.nio.file.Files;
 import java.util.List;
 import java.util.Properties;
 import java.util.concurrent.ConcurrentLinkedQueue;
+import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.LinkedBlockingQueue;
 import java.util.concurrent.TimeUnit;
 
@@ -15,16 +16,20 @@ import jakarta.mail.Session;
 import jakarta.mail.Transport;
 import jakarta.mail.internet.MimeMessage;
 
+import ch.qos.logback.classic.Level;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
+import io.github.tlavu2004.testmailserver.event.EventListeners;
 import io.github.tlavu2004.testmailserver.event.ServerEvent;
 import io.github.tlavu2004.testmailserver.event.mailbox.MailboxEvent;
 import io.github.tlavu2004.testmailserver.event.pop3.POP3SessionEvent;
 import io.github.tlavu2004.testmailserver.event.pop3.POP3SessionLogEvent;
+import io.github.tlavu2004.testmailserver.event.session.SessionEvent;
 import io.github.tlavu2004.testmailserver.event.smtp.SMTPSessionEvent;
 import io.github.tlavu2004.testmailserver.event.smtp.SMTPSessionLogEvent;
 import io.github.tlavu2004.testmailserver.storage.Mailboxes;
+import io.github.tlavu2004.testmailserver.support.ExpectedLogs;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertInstanceOf;
@@ -117,10 +122,38 @@ class ServerIsolationTest {
     @Test
     void listenerFailuresDoNotInterruptDeliveryOrRetrieval(@TempDir File directory) throws Exception {
         var attempted = new ConcurrentLinkedQueue<ServerEvent>();
-        var server = new MailServer(directory, event -> {
-            attempted.add(event);
-            throw new IllegalStateException("Simulated listener failure");
-        });
+        var failure = new IllegalStateException("Simulated listener failure");
+        var disconnect = new IllegalStateException("Simulated disconnect listener failure");
+        var closed = new CountDownLatch(2);
+        try (var logs = new ExpectedLogs(EventListeners.class, event -> {
+            var cause = ExpectedLogs.cause(event);
+            if (cause == disconnect) {
+                closed.countDown();
+            }
+            return cause == failure || cause == disconnect;
+        })) {
+            var server = new MailServer(directory, event -> {
+                attempted.add(event);
+                if (event instanceof SessionEvent session && session.type == SessionEvent.Type.CLOSED) {
+                    throw disconnect;
+                }
+                throw failure;
+            });
+            exerciseDeliveryAndRetrieval(server);
+            assertTrue(closed.await(5, TimeUnit.SECONDS), "Missing SMTP or POP3 disconnect warning");
+            var warnings = logs.snapshot();
+            assertEquals(attempted.size(), warnings.size());
+            assertTrue(warnings.stream().allMatch(event -> event.getLevel() == Level.WARN));
+            assertEquals(attempted.stream().map(event -> "Listener failed for " + event.getClass().getSimpleName())
+                    .sorted().toList(),
+                warnings.stream().map(event -> event.getFormattedMessage()).sorted().toList());
+            assertTrue(attempted.stream().anyMatch(SMTPSessionLogEvent.class::isInstance));
+            assertTrue(attempted.stream().anyMatch(MailboxEvent.class::isInstance));
+            assertTrue(attempted.stream().anyMatch(POP3SessionLogEvent.class::isInstance));
+        }
+    }
+
+    private static void exerciseDeliveryAndRetrieval(MailServer server) throws Exception {
         try {
             server.startSMTP(0);
             server.startPOP3(0);
@@ -136,9 +169,6 @@ class ServerIsolationTest {
                     assertEquals("From alice", inbox.getMessage(1).getContent().toString().strip());
                 }
             }
-            assertTrue(attempted.stream().anyMatch(SMTPSessionLogEvent.class::isInstance));
-            assertTrue(attempted.stream().anyMatch(MailboxEvent.class::isInstance));
-            assertTrue(attempted.stream().anyMatch(POP3SessionLogEvent.class::isInstance));
         } finally {
             server.shutdown();
         }
