@@ -36,7 +36,7 @@ import io.github.tlavu2004.testmailserver.MailServer;
 import io.github.tlavu2004.testmailserver.event.mailbox.MailboxEvent;
 import io.github.tlavu2004.testmailserver.event.mailbox.MailboxEventType;
 import io.github.tlavu2004.testmailserver.storage.Mailboxes;
-import io.github.tlavu2004.testmailserver.ui.I18n;
+import io.github.tlavu2004.testmailserver.ui.FxMessages;
 import io.github.tlavu2004.testmailserver.ui.event.UIEventBus;
 
 /**
@@ -60,7 +60,7 @@ public final class MailboxesPane extends BorderPane {
 
         final HBox titlePane = new HBox();
         titlePane.getStyleClass().add("title-pane");
-        final Label title = new Label(I18n.get("mailboxes.title"));
+        final Label title = FxMessages.label("mailboxes.title");
         title.getStyleClass().add("title");
         titlePane.getChildren().add(title);
         setTop(titlePane);

@@ -42,6 +42,7 @@ import org.slf4j.LoggerFactory;
 
 import io.github.tlavu2004.testmailserver.event.session.SessionLogEvent;
 import io.github.tlavu2004.testmailserver.event.session.SessionLogEvent.Direction;
+import io.github.tlavu2004.testmailserver.ui.FxMessages;
 import io.github.tlavu2004.testmailserver.ui.I18n;
 import io.github.tlavu2004.testmailserver.ui.event.UIEventBus;
 
@@ -80,14 +81,14 @@ abstract class ServerPane extends BorderPane {
      * @param serverTitle localized server heading
      * @param portTooltip localized protocol-specific port hint
      */
-    protected ServerPane(String serverTitle, String portTooltip) {
+    protected ServerPane(Label serverTitle, Tooltip portTooltip) {
         getStyleClass().add("server-pane");
 
         // Top pane
         titlePane = new HBox();
         titlePane.getStyleClass().add("title-pane");
 
-        title = new Label(serverTitle);
+        title = serverTitle;
         title.getStyleClass().add("title");
         title.prefWidthProperty().bind(titlePane.widthProperty());
         titlePane.getChildren().add(title);
@@ -101,10 +102,10 @@ abstract class ServerPane extends BorderPane {
         });
         portField.setPrefWidth(60);
         portField.minWidthProperty().bind(portField.prefWidthProperty());
-        portField.setTooltip(new Tooltip(portTooltip));
+        portField.setTooltip(portTooltip);
         portField.disableProperty().bind(startedProperty);
 
-        final Label portTitle = new Label(I18n.get("server.port.title"));
+        final Label portTitle = FxMessages.label("server.port.title");
         portTitle.setLabelFor(portField);
         portTitle.setMinWidth(Region.USE_PREF_SIZE);
         portTitle.setTooltip(portField.getTooltip());
@@ -113,10 +114,10 @@ abstract class ServerPane extends BorderPane {
         titlePane.getChildren().add(portField);
 
         final Image startImage = new Image(resourceUrl("/icons/actions/start.png"));
-        final Tooltip startTooltip = new Tooltip(I18n.get("server.start.tooltip"));
+        final Tooltip startTooltip = FxMessages.tooltip("server.start.tooltip");
 
         final Image stopImage = new Image(resourceUrl("/icons/actions/stop.png"));
-        final Tooltip stopTooltip = new Tooltip(I18n.get("server.stop.tooltip"));
+        final Tooltip stopTooltip = FxMessages.tooltip("server.stop.tooltip");
 
         startStopButton = new Hyperlink();
         startStopButton.setGraphic(new ImageView(startImage));
