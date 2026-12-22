@@ -60,8 +60,14 @@ Maven clean removes mail stored under `target`. Keep disposable test data there.
    in the terminal.
 2. Connect a test client to `127.0.0.1` using the configured ports. Send a
    message via SMTP and retrieve it via POP3 using the recipient as the user.
-3. Close the desktop window or press Ctrl+C in the console terminal. An idle
-   client timeout only closes that client connection.
+3. Close the desktop window for a normal exit, or press Ctrl+C once in the
+   launching terminal for either profile. Git Bash may report exit code 130
+   after an interrupt. Both ports should be available for the next launch.
+   An idle client timeout only closes that client connection.
+
+Both profiles tell the application JVM to exit when its Maven parent exits.
+This also covers Git Bash on Windows when only Maven receives Ctrl+C.
+Direct JAR launches do not enable this behavior by default.
 
 If a port is busy, stop the previous instance or change the affected port.
 For Java version errors, compare the wrapper version output with `JAVA_HOME`.

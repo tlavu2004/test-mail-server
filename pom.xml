@@ -81,6 +81,7 @@
                         <configuration>
                             <classpathScope>compile</classpathScope>
                             <arguments>
+                                <argument>-Dtestmailserver.exitWithParent=true</argument>
                                 <argument>--module-path</argument>
                                 <modulepath>
                                     <dependencies>
@@ -118,6 +119,7 @@
                         <artifactId>exec-maven-plugin</artifactId>
                         <configuration>
                             <arguments>
+                                <argument>-Dtestmailserver.exitWithParent=true</argument>
                                 <argument>-cp</argument>
                                 <classpath/>
                                 <argument>${server.mainClass}</argument>

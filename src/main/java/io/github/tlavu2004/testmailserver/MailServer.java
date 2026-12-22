@@ -185,6 +185,13 @@ public class MailServer {
      * @throws Exception if any
      */
     public static void main(String[] args) throws Exception {
+        // Git Bash can interrupt Maven without forwarding Ctrl+C to its forked JVM.
+        if (Boolean.getBoolean("testmailserver.exitWithParent")) {
+            ProcessHandle.current().parent().ifPresentOrElse(
+                parent -> parent.onExit().thenRun(() -> System.exit(130)),
+                () -> System.exit(130));
+        }
+
         File mailboxesDir = new File(
             System.getProperty("user.dir", System.getProperty("user.home")), ".test-mail-server");
 
