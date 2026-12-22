@@ -16,6 +16,7 @@
 
 package io.github.tlavu2004.testmailserver.ui.pane;
 
+import java.net.BindException;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.ListIterator;
@@ -160,27 +161,46 @@ abstract class ServerPane extends BorderPane {
      * @param start {@code true} to start the server
      */
     protected void startStopServer(boolean start) {
-        if (start) {
-            final String port = portField.getText();
-            if (!port.isEmpty()) {
-                try {
-                    startServer(Integer.parseInt(port));
-                } catch (Exception ex) {
-                    final Alert alert = new Alert(Alert.AlertType.ERROR);
-                    alert.setTitle(I18n.get("server.error.title"));
-                    alert.setHeaderText(I18n.get("server.error.header"));
-                    LoggerFactory.getLogger(getClass()).error("Could not start server on port {}", port, ex);
-                    alert.setContentText(I18n.get("server.error.hint"));
-                    alert.getButtonTypes().setAll(new ButtonType(I18n.get("server.error.close"),
-                        ButtonBar.ButtonData.OK_DONE));
-                    alert.showAndWait();
-                    return;
-                }
-            }
-        } else {
+        if (!start) {
             stopServer();
+            startedProperty.set(false);
+            return;
         }
-        startedProperty.set(start);
+
+        String input = portField.getText();
+        var logger = LoggerFactory.getLogger(getClass());
+        final int port;
+        try {
+            port = Integer.parseInt(input);
+            if (port < 0 || port > 65535) {
+                throw new NumberFormatException();
+            }
+        } catch (NumberFormatException ex) {
+            logger.warn("Invalid port '{}'. Expected a number from 0 to 65535.", input);
+            showStartError();
+            return;
+        }
+
+        try {
+            startServer(port);
+            startedProperty.set(true);
+        } catch (BindException ex) {
+            logger.error("Could not bind port {}: {}", port, ex.getMessage());
+            logger.debug("Server bind failure", ex);
+            showStartError();
+        } catch (Exception ex) {
+            logger.error("Could not start server on port {}", port, ex);
+            showStartError();
+        }
+    }
+
+    private void showStartError() {
+        final Alert alert = new Alert(Alert.AlertType.ERROR);
+        alert.setTitle(I18n.get("server.error.title"));
+        alert.setHeaderText(I18n.get("server.error.header"));
+        alert.setContentText(I18n.get("server.error.hint"));
+        alert.getButtonTypes().setAll(new ButtonType(I18n.get("server.error.close"), ButtonBar.ButtonData.OK_DONE));
+        alert.showAndWait();
     }
 
     protected void onSessionCreated(String sessionId) {

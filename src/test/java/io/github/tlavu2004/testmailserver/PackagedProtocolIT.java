@@ -120,6 +120,9 @@ class PackagedProtocolIT {
                 assertEquals(".", inbox.reader.readLine());
                 inbox.command("QUIT", "+OK");
             }
+            var log = new String(Files.readAllBytes(temp.resolve("server.log")), US_ASCII);
+            assertTrue(log.contains("SMTP server started on port " + smtp), log);
+            assertTrue(log.contains("POP3 server started on port " + pop), log);
         } catch (Exception | AssertionError failure) {
             failure.addSuppressed(new AssertionError(new String(Files.readAllBytes(temp.resolve("server.log")), US_ASCII)));
             throw failure;

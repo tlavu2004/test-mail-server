@@ -276,6 +276,7 @@ public class MailServer {
         logger.info("Starting SMTP server on port {}...", port);
         smtpChannel = startChannel(port, new SMTPHandler(mailboxes, events, this::isRedirectToSender));
         smtpPort = ((InetSocketAddress) smtpChannel.localAddress()).getPort();
+        logger.info("SMTP server started on port {}", smtpPort);
     }
 
     /**
@@ -313,6 +314,7 @@ public class MailServer {
         logger.info("Starting POP3 server on port {}...", port);
         pop3Channel = startChannel(port, new POP3Handler(mailboxes, events));
         pop3Port = ((InetSocketAddress) pop3Channel.localAddress()).getPort();
+        logger.info("POP3 server started on port {}", pop3Port);
     }
 
     /**
