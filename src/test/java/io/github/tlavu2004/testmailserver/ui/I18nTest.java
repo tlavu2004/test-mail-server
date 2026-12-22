@@ -23,6 +23,8 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 
 class I18nTest {
 
+    private static final int EXPECTED_KEY_COUNT = 38;
+
     private static PropertyResourceBundle readBundle(String suffix) throws IOException {
         String path = "/i18n/messages" + suffix + ".properties";
         try (var stream = I18nTest.class.getResourceAsStream(path)) {
@@ -34,9 +36,9 @@ class I18nTest {
     @Test
     void translationsAreCompleteWithoutInheritedKeys() throws IOException {
         var english = readBundle("");
-        assertFalse(english.keySet().isEmpty());
         for (String suffix : new String[]{"", "_vi", "_ru"}) {
             var bundle = suffix.isEmpty() ? english : readBundle(suffix);
+            assertEquals(EXPECTED_KEY_COUNT, bundle.keySet().size(), "messages" + suffix + ".properties");
             assertEquals(english.keySet(), bundle.keySet(), suffix);
             bundle.keySet().forEach(key -> assertFalse(bundle.getString(key).isBlank(), suffix + " " + key));
         }
