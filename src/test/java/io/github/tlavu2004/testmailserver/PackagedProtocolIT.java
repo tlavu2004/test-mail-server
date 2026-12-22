@@ -69,6 +69,18 @@ class PackagedProtocolIT {
         assertEquals("vi", Files.readString(file));
     }
 
+    @Test
+    void helpCannotBypassStandaloneLanguageValidation(@TempDir Path home) throws Exception {
+        var file = home.resolve(".config/test-mail-server/language");
+        Files.createDirectories(file.getParent());
+        Files.writeString(file, "vi");
+        String error = "Hãy dùng riêng tùy chọn --set-language.";
+        assertTrue(runCli(home, 2, "--set-language", "ru", "--help").contains(error));
+        assertEquals("vi", Files.readString(file));
+        assertTrue(runCli(home, 2, "--help", "--set-language", "ru").contains(error));
+        assertEquals("vi", Files.readString(file));
+    }
+
     private static String runCli(Path home, int status, String... arguments) throws Exception {
         var args = new ArrayList<>(List.of(ProcessHandle.current().info().command().orElseThrow(),
             "-Duser.home=" + home, "-Duser.language=zz",

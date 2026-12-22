@@ -197,6 +197,9 @@ public class MailServer {
             if (cmdLine.hasOption("l")) {
                 I18n.selectLanguage(cmdLine.getOptionValue("l"));
             }
+            if (cmdLine.hasOption("set-language") && cmdLine.getOptions().length != 1) {
+                throw new IllegalArgumentException(I18n.get("cli.setLanguageAlone"));
+            }
             if (cmdLine.hasOption("h")) {
                 printHelp(mailboxesDir);
                 return;
@@ -205,9 +208,6 @@ public class MailServer {
                 throw new IllegalArgumentException(I18n.get("cli.unexpected").formatted(cmdLine.getArgs()[0]));
             }
             if (cmdLine.hasOption("set-language")) {
-                if (cmdLine.getOptions().length != 1) {
-                    throw new IllegalArgumentException(I18n.get("cli.setLanguageAlone"));
-                }
                 I18n.selectLanguage(cmdLine.getOptionValue("set-language"));
                 try {
                     I18n.rememberLanguage();
