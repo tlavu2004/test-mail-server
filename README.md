@@ -5,7 +5,7 @@ The listeners bind to all interfaces. Use an isolated test environment and synth
 
 Architecture guide · [English](docs/architecture/architecture.md) · [Tiếng Việt](docs/architecture/architecture.vi.md)
 
-Possible future improvements · [English](docs/roadmap/server.md) · [Tiếng Việt](docs/roadmap/server.vi.md)
+[Server roadmap](docs/roadmap/server.md)
 
 [Desktop and CLI languages](docs/i18n/languages.md)
 

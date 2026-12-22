@@ -1,6 +1,6 @@
 # Từ phiên SMTP đến hộp thư POP3
 
-[English](architecture.md) · **Tiếng Việt** · [Các cải tiến có thể làm sau](../roadmap/server.vi.md)
+[English](architecture.md) · **Tiếng Việt** · [Lộ trình phát triển máy chủ (tiếng Anh)](../roadmap/server.md)
 
 Hãy theo dõi một thư từ An gửi cho Bình. SMTP nhận thư, `Mailboxes` chọn nơi lưu, POP3 liệt kê thư để Bình tải về. JavaFX hiển thị các sự kiện phát sinh. PR #6 thay đổi cách bốn thành phần phối hợp và thời điểm thư xuất hiện.
 
