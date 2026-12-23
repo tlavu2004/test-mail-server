@@ -1,12 +1,12 @@
-/**
- * Copyright 2018 (c) Eugene Khrustalev
- * <p>
+/*
+ * Copyright 2024 (c) Truong Le Anh Vu
+ *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
  * You may obtain a copy of the License at
- * <p>
+ *
  * http://www.apache.org/licenses/LICENSE-2.0
- * <p>
+ *
  * Unless required by applicable law or agreed to in writing, software
  * distributed under the License is distributed on an "AS IS" BASIS,
  * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
@@ -17,28 +17,25 @@
 package io.github.tlavu2004.testmailserver.ui.pane;
 
 import com.google.common.eventbus.Subscribe;
-import io.netty.channel.Channel;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
 
 import io.github.tlavu2004.testmailserver.MailServer;
 import io.github.tlavu2004.testmailserver.event.pop3.POP3SessionEvent;
 import io.github.tlavu2004.testmailserver.event.pop3.POP3SessionLogEvent;
 import io.github.tlavu2004.testmailserver.event.session.SessionEvent;
+import io.github.tlavu2004.testmailserver.ui.i18n.FxMessages;
 
 /**
  * POP3 server pane.
  *
- * @author <a href="mailto:eugene.khrustalev@gmail.com">Eugene Khrustalev</a>
+ * @author <a href="mailto:truongleanhvu20052004@gmail.com">Truong Le Anh Vu</a>
  */
-public class POP3Pane extends ServerPane {
-
-    private static final Logger logger = LoggerFactory.getLogger(POP3Pane.class);
+public final class POP3Pane extends ServerPane {
 
     /**
      * Creates a POP3 server pane.
      */
     public POP3Pane() {
+        super(FxMessages.label("pop3.title"), FxMessages.tooltip("pop3.port.tooltip"));
         startedProperty.setValue(MailServer.getInstance().isPOP3Started());
         portField.setText(Integer.toString(MailServer.getInstance().getPop3Port()));
     }
@@ -46,11 +43,11 @@ public class POP3Pane extends ServerPane {
     /**
      * Starts the server.
      *
-     * @param port TPC port to listen to
+     * @param port TCP port to listen to
      */
     @Override
-    protected Channel startServer(int port) throws Exception {
-        return MailServer.getInstance().startPOP3(port);
+    protected void startServer(int port) throws Exception {
+        MailServer.getInstance().startPOP3(port);
     }
 
     /**
@@ -62,7 +59,7 @@ public class POP3Pane extends ServerPane {
     }
 
     /**
-     * POP3Session CREATED and CLOSED events listener.
+     * Handles session creation and closure.
      *
      * @param event the event
      */
@@ -76,7 +73,7 @@ public class POP3Pane extends ServerPane {
     }
 
     /**
-     * POP3Session message events listener.
+     * Handles session log messages.
      *
      * @param event the event
      */

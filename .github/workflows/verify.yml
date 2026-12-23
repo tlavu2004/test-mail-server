@@ -1,0 +1,61 @@
+name: Verify
+on:
+  pull_request:
+  push:
+    branches: [master]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+defaults:
+  run:
+    shell: bash
+
+concurrency:
+  group: verify-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  verify:
+    strategy:
+      fail-fast: false
+      matrix:
+        # Temporarily omit macos-latest because hosted ARM64 runner queues repeatedly take too long.
+        # Restore macos-latest once runner capacity allows reliable verification.
+        os: [ubuntu-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: '25'
+          cache: maven
+      - uses: actions/setup-python@v7
+        with:
+          python-version: '3.13'
+      - name: Initialize Maven Wrapper
+        run: python .github/scripts/bootstrap_maven.py
+      - name: Build and verify
+        id: build
+        run: ./mvnw -B clean verify
+      - name: Prepare graphical environment
+        run: |
+          if [[ "$RUNNER_OS" == Linux ]]; then
+            sudo apt-get update
+            sudo apt-get install -y xvfb xauth libgtk-3-0t64
+          fi
+      - name: Test GUI profile
+        run: |
+          if [[ "$RUNNER_OS" == Linux ]]; then
+            xvfb-run -a ./mvnw -B -Dtest=LaunchProfileIT -Dlaunch.mode=gui test
+          else
+            ./mvnw -B -Dtest=LaunchProfileIT -Dlaunch.mode=gui test
+          fi
+      - name: Test console profile
+        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
+        run: ./mvnw -B -Dtest=LaunchProfileIT -Dlaunch.mode=console test
