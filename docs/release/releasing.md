@@ -1,5 +1,7 @@
 # CI and release checks
 
+[README](../../README.md) · [Distribution builds](../distribution/distribution.md)
+
 The Verify workflow runs the Java 25 Maven Wrapper build on Windows and Linux for pull requests and pushes to master, using one job per operating system. macOS verification is temporarily paused because GitHub-hosted ARM64 runners have repeatedly experienced long queues. Restore `macos-latest` to the matrix when runner capacity allows reliable verification.
 
 Both workflows use Bash for commands and Python 3.13 for the Maven bootstrap and release tag validation. The wrapper retries HTTP 429 up to three times with increasing delays.
