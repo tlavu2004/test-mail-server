@@ -83,8 +83,6 @@ Ví dụ, server A dùng thư mục `a/` và server B dùng `b/`. Dù cả hai c
 + mailboxes.addMessage(state.from, state.to, state.file, redirectToSender.getAsBoolean());
 ```
 
-
-
 ```java
 private final Mailboxes mailboxes;
 private final Consumer<ServerEvent> events;
@@ -107,8 +105,6 @@ public SMTPHandler(Mailboxes mailboxes, Consumer<ServerEvent> events, BooleanSup
 + server = new MailServer(mailboxes);
 + server.startSMTP(0);
 ```
-
-
 
 ```java
 var events = new ConcurrentLinkedQueue<ServerEvent>();

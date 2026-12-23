@@ -83,8 +83,6 @@ Suppose server A uses `a/` and server B uses `b/`. Even if both have a user name
 + mailboxes.addMessage(state.from, state.to, state.file, redirectToSender.getAsBoolean());
 ```
 
-
-
 ```java
 private final Mailboxes mailboxes;
 private final Consumer<ServerEvent> events;
@@ -107,8 +105,6 @@ The `final` references stay fixed for the handler’s lifetime. The store itself
 + server = new MailServer(mailboxes);
 + server.startSMTP(0);
 ```
-
-
 
 ```java
 var events = new ConcurrentLinkedQueue<ServerEvent>();

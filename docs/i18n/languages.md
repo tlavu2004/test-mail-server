@@ -37,9 +37,9 @@ exits with status 1. An invalid language leaves the saved choice intact.
 3. With no saved choice they use the JVM locale.
 4. Unsupported JVM locales use English.
 
-Both language options accept `en`,
-`vi` or `ru` regardless of case. An invalid explicit code reports an error in
-the saved or default language and exits with status 2 before opening ports.
+Both language options accept `en`, `vi` or `ru` regardless of case. An invalid
+explicit code reports an error in the saved or default language and exits
+with status 2 before opening ports.
 
 ```sh
 java -jar target/test-mail-server-2.0.0-SNAPSHOT.jar --help --language vi
@@ -62,8 +62,10 @@ The third launches the desktop in Vietnamese.
 ## Internationalization and localization
 
 **Internationalization (i18n)** provides shared keys, locale selection and
-fallback. [I18n](../../src/main/java/io/github/tlavu2004/testmailserver/ui/i18n/I18n.java)
-works without JavaFX. [FxMessages](../../src/main/java/io/github/tlavu2004/testmailserver/ui/i18n/FxMessages.java)
+fallback.
+[I18n](../../src/main/java/io/github/tlavu2004/testmailserver/ui/i18n/I18n.java)
+works without JavaFX.
+[FxMessages](../../src/main/java/io/github/tlavu2004/testmailserver/ui/i18n/FxMessages.java)
 binds desktop text to an observable locale. The JVM locale stays unchanged.
 
 **Localization (l10n)** supplies the wording for labels, tooltips, dialogs,
@@ -88,9 +90,10 @@ For `vi-VN`, Java tries the region, then Vietnamese, then the English root.
 An unsupported JVM locale uses English. A key missing from the entire chain
 raises `MissingResourceException`, which makes misspellings visible.
 
-Use `server.*` for shared server controls and `smtp.*` or `pop3.*` for protocol-specific
-labels. For example, `smtp.tab` is the short tab label and `smtp.title` is the pane heading.
-Renaming a pane class leaves its translation keys unchanged.
+Use `server.*` for shared server controls and `smtp.*` or `pop3.*` for
+protocol-specific labels. For example, `smtp.tab` is the short tab label and
+`smtp.title` is the pane heading. Renaming a pane class leaves its translation
+keys unchanged.
 
 ## Add a translation
 

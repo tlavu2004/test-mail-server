@@ -1,7 +1,9 @@
 # test-mail-server
 
-A Java SMTP and POP3 server for local testing, maintained by [Truong Le Anh Vu](https://github.com/tlavu2004).
-The listeners bind to all interfaces. Use an isolated test environment and synthetic mail.
+A Java SMTP and POP3 server for local testing, maintained by
+[Truong Le Anh Vu](https://github.com/tlavu2004).
+The listeners bind to all interfaces. Use an isolated test environment and
+synthetic mail.
 
 Architecture guide · [English](docs/architecture/architecture.md) · [Tiếng Việt](docs/architecture/architecture.vi.md)
 
@@ -75,8 +77,9 @@ java -jar target/test-mail-server-2.0.0-SNAPSHOT.jar --help --language vi
 
 Language selection follows the CLI option, saved preference, JVM locale and
 English fallback, in that order. The [language guide](docs/i18n/languages.md)
-covers preference storage, translation checks and the deferred RTL and pluralization work.
-SMTP and POP3 replies and message contents are independent of the UI language.
+covers preference storage, translation checks and the deferred RTL and
+pluralization work. SMTP and POP3 replies and message contents are independent
+of the UI language.
 
 ## Project layout
 
@@ -96,10 +99,11 @@ Java sources live under `src/main/java/io/github/tlavu2004/testmailserver/`.
 
 `src/main/resources/` contains icons, styles and UTF-8 message bundles under
 `i18n/`. The packaged application logs to stdout at INFO via `logback.xml`.
+
 Server tests are grouped under `server/` and packaged/launch integration tests
-under `integration/` in the test source tree.
-Maven tests use `src/test/resources/logback-test.xml` at WARN. The test configuration
-is excluded from the application JAR.
+under `integration/` in the test source tree. Maven tests use
+`src/test/resources/logback-test.xml` at WARN. The test configuration is
+excluded from the application JAR.
 
 ## Changes in 2.0.0-SNAPSHOT
 
@@ -122,20 +126,20 @@ Argument                              | Description
 -m, --mail-dir **&lt;directory&gt;**  | Path to directory to store user's mailboxes and mail messages
 -c, --console                         | Start the application in the console mode. No GUI. Can be used to start the application as a *nix daemon or a Windows Service
 
-
 ### SMTP server tab
+
 ![SMTP Server](docs/images/smtp-server.png)
 
 Shows a list of SMTP transactions and its details.
 
-
 ### POP3 server tab
+
 ![POP3 Server](docs/images/pop3-server.png)
 
 Shows a list of POP3 transactions and its details.
 
-
 ### Mailboxes tab
+
 ![Mailboxes](docs/images/mailboxes.png)
 
 Shows a list of user's mailboxes, messages in mailboxes and message's bodies.
