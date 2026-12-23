@@ -1,0 +1,60 @@
+name: Draft release
+on:
+  push:
+    tags: ['v*.*.*']
+
+permissions:
+  contents: read
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: '25'
+          cache: maven
+      - uses: actions/setup-python@v7
+        with:
+          python-version: '3.13'
+      - name: Require a stable tag matching the project version
+        run: python .github/scripts/check_release_version.py pom.xml "$GITHUB_REF_NAME"
+      - name: Initialize Maven Wrapper
+        run: python .github/scripts/bootstrap_maven.py
+      - run: ./mvnw -B clean verify
+      - name: Stage executable and checksum
+        run: |
+          cd target
+          jar="test-mail-server-${GITHUB_REF_NAME#v}.jar"
+          sha256sum "$jar" > "$jar.sha256"
+      - uses: actions/upload-artifact@v7
+        with:
+          name: release
+          path: target/test-mail-server-*.jar*
+          if-no-files-found: error
+
+  draft:
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          name: release
+      - name: Create a draft for maintainer review
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          sha256sum -c *.sha256
+          gh release create "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --verify-tag --draft --generate-notes *.jar *.sha256

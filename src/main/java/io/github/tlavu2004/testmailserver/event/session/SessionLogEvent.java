@@ -16,7 +16,7 @@
 
 package io.github.tlavu2004.testmailserver.event.session;
 
-import io.github.tlavu2004.testmailserver.event.ServerEvent;
+import io.github.tlavu2004.testmailserver.event.core.ServerEvent;
 
 /**
  * Base class for SMTP/POP3 sessions notifications.

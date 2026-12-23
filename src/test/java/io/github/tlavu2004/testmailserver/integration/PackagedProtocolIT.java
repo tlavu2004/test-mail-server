@@ -1,12 +1,8 @@
-package io.github.tlavu2004.testmailserver;
+package io.github.tlavu2004.testmailserver.integration;
 
-import java.io.BufferedReader;
 import java.io.IOException;
-import java.io.InputStreamReader;
 import java.net.ConnectException;
-import java.net.InetSocketAddress;
 import java.net.ServerSocket;
-import java.net.Socket;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
@@ -20,9 +16,11 @@ import org.junit.jupiter.params.provider.ValueSource;
 import org.junit.jupiter.api.Timeout;
 import org.junit.jupiter.api.io.TempDir;
 
+import io.github.tlavu2004.testmailserver.integration.ProtocolTestSupport.Connection;
+
+import static io.github.tlavu2004.testmailserver.integration.ProtocolTestSupport.checkDeliveries;
 import static java.nio.charset.StandardCharsets.US_ASCII;
 import static java.nio.charset.StandardCharsets.UTF_8;
-import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.junit.jupiter.api.Assertions.fail;
@@ -149,10 +147,7 @@ class PackagedProtocolIT {
                 assertEquals(".", inbox.reader.readLine());
                 inbox.command("QUIT", "+OK");
             }
-            checkDelivery(smtp, pop, mailbox, "7bit", "Plain ASCII");
-            checkDelivery(smtp, pop, mailbox, "8bit", "Hello, tiếng Việt, Привет 👋");
-            checkDelivery(smtp, pop, mailbox, "base64", "SGVsbG8=");
-            checkDelivery(smtp, pop, mailbox, "quoted-printable", "Ti=E1=BA=BFng Vi=E1=BB=87t");
+            checkDeliveries(smtp, pop, mailbox);
             var log = new String(Files.readAllBytes(temp.resolve("server.log")), US_ASCII);
             assertTrue(log.contains("SMTP server started on port " + smtp), log);
             assertTrue(log.contains("POP3 server started on port " + pop), log);
@@ -164,44 +159,6 @@ class PackagedProtocolIT {
             if (!server.waitFor(5, TimeUnit.SECONDS)) {
                 server.destroyForcibly().waitFor();
             }
-        }
-    }
-
-    private static void checkDelivery(int smtp, int pop, Path mailbox, String encoding, String body)
-            throws IOException {
-        String recipient = encoding + "@example.com";
-        String headers = "Subject: Round trip\r\nContent-Type: text/plain; charset=UTF-8\r\n"
-                + "Content-Transfer-Encoding: " + encoding + "\r\n\r\n";
-        String data = headers + body + "\r\n";
-        if (encoding.equals("8bit")) {
-            data += ".\r\n.more\r\n..last\r\n";
-        }
-        try (var client = new Connection(smtp)) {
-            client.expect("220");
-            client.command("EHLO localhost", "250");
-            client.command("MAIL FROM:<sender@example.com>", "250");
-            client.command("RCPT TO:<" + recipient + ">", "250");
-            client.command("DATA", "354");
-            client.command(data.replace("\r\n.", "\r\n..") + ".", "250");
-            client.command("QUIT", "221");
-        }
-        byte[] expected = data.getBytes(UTF_8);
-        try (var files = Files.list(mailbox.resolve(recipient))) {
-            Path message = files.filter(file -> file.toString().endsWith(".msg")).findFirst().orElseThrow();
-            assertArrayEquals(expected, Files.readAllBytes(message));
-        }
-        try (var inbox = new Connection(pop)) {
-            inbox.expect("+OK");
-            inbox.command("USER " + recipient, "+OK");
-            inbox.command("PASS test", "+OK");
-            inbox.command("STAT", "+OK 1 " + expected.length);
-            inbox.command("TOP 1 0", "+OK");
-            assertEquals(headers, inbox.readMessage());
-            inbox.command("TOP 1 1", "+OK");
-            assertEquals(headers + body + "\r\n", inbox.readMessage());
-            inbox.command("RETR 1", "+OK " + expected.length);
-            assertEquals(data, inbox.readMessage());
-            inbox.command("QUIT", "+OK");
         }
     }
 
@@ -220,41 +177,4 @@ class PackagedProtocolIT {
         fail("POP3 did not start within 15 seconds");
     }
 
-    private static final class Connection implements AutoCloseable {
-        private final Socket socket = new Socket();
-        private final BufferedReader reader;
-
-        Connection(int port) throws IOException {
-            socket.connect(new InetSocketAddress("127.0.0.1", port), 2000);
-            socket.setSoTimeout(5000);
-            reader = new BufferedReader(new InputStreamReader(socket.getInputStream(), UTF_8));
-        }
-
-        void command(String text, String expected) throws IOException {
-            socket.getOutputStream().write((text + "\r\n").getBytes(UTF_8));
-            expect(expected);
-        }
-
-        String readMessage() throws IOException {
-            var result = new StringBuilder();
-            String line;
-            while ((line = reader.readLine()) != null) {
-                if (line.equals(".")) {
-                    return result.toString();
-                }
-                result.append(line.startsWith("..") ? line.substring(1) : line).append("\r\n");
-            }
-            throw new IOException("POP3 disconnected before the message terminator");
-        }
-
-        void expect(String prefix) throws IOException {
-            String reply = reader.readLine();
-            assertTrue(reply != null && reply.startsWith(prefix), "Expected " + prefix + ", got " + reply);
-        }
-
-        @Override
-        public void close() throws IOException {
-            socket.close();
-        }
-    }
 }

@@ -13,7 +13,7 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-package io.github.tlavu2004.testmailserver;
+package io.github.tlavu2004.testmailserver.server;
 
 import java.io.File;
 import java.util.Properties;
@@ -37,6 +37,7 @@ import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
+import io.github.tlavu2004.testmailserver.MailServer;
 import io.github.tlavu2004.testmailserver.storage.Mailboxes;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;

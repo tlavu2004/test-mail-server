@@ -19,7 +19,7 @@ package io.github.tlavu2004.testmailserver.ui.event;
 import com.google.common.eventbus.EventBus;
 import javafx.application.Platform;
 
-import io.github.tlavu2004.testmailserver.event.ServerEvent;
+import io.github.tlavu2004.testmailserver.event.core.ServerEvent;
 
 /**
  * EventBus for UI notifications.

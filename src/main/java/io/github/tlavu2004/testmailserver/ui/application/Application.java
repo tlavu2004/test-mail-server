@@ -32,11 +32,13 @@ import javafx.scene.control.ToggleGroup;
 import javafx.scene.image.Image;
 import javafx.scene.layout.BorderPane;
 import javafx.stage.Stage;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
 import io.github.tlavu2004.testmailserver.MailServer;
-import io.github.tlavu2004.testmailserver.ui.FxMessages;
-import io.github.tlavu2004.testmailserver.ui.I18n;
 import io.github.tlavu2004.testmailserver.ui.event.UIEventBus;
+import io.github.tlavu2004.testmailserver.ui.i18n.FxMessages;
+import io.github.tlavu2004.testmailserver.ui.i18n.I18n;
 import io.github.tlavu2004.testmailserver.ui.pane.MailboxesPane;
 import io.github.tlavu2004.testmailserver.ui.pane.POP3Pane;
 import io.github.tlavu2004.testmailserver.ui.pane.SMTPPane;
@@ -47,6 +49,7 @@ import io.github.tlavu2004.testmailserver.ui.pane.SMTPPane;
  * @author <a href="mailto:truongleanhvu20052004@gmail.com">Truong Le Anh Vu</a>
  */
 public class Application extends javafx.application.Application {
+    private static final Logger logger = LoggerFactory.getLogger(Application.class);
 
     private static String resourceUrl(String path) {
         return Objects.requireNonNull(Application.class.getResource(path), path).toExternalForm();
@@ -82,6 +85,7 @@ public class Application extends javafx.application.Application {
         stage.titleProperty().bind(FxMessages.text("app.title"));
         stage.getIcons().add(new Image(resourceUrl("/icons/application/icon.png")));
         stage.show();
+        logger.info("Desktop window opened: {}", stage.getTitle());
     }
 
     private MenuBar languageMenu() {

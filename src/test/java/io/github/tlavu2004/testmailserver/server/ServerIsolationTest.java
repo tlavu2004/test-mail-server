@@ -1,4 +1,4 @@
-package io.github.tlavu2004.testmailserver;
+package io.github.tlavu2004.testmailserver.server;
 
 import java.io.File;
 import java.net.Socket;
@@ -20,8 +20,9 @@ import ch.qos.logback.classic.Level;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
-import io.github.tlavu2004.testmailserver.event.EventListeners;
-import io.github.tlavu2004.testmailserver.event.ServerEvent;
+import io.github.tlavu2004.testmailserver.MailServer;
+import io.github.tlavu2004.testmailserver.event.core.EventListeners;
+import io.github.tlavu2004.testmailserver.event.core.ServerEvent;
 import io.github.tlavu2004.testmailserver.event.mailbox.MailboxEvent;
 import io.github.tlavu2004.testmailserver.event.pop3.POP3SessionEvent;
 import io.github.tlavu2004.testmailserver.event.pop3.POP3SessionLogEvent;

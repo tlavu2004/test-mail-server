@@ -83,8 +83,6 @@ Ví dụ, server A dùng thư mục `a/` và server B dùng `b/`. Dù cả hai c
 + mailboxes.addMessage(state.from, state.to, state.file, redirectToSender.getAsBoolean());
 ```
 
-
-
 ```java
 private final Mailboxes mailboxes;
 private final Consumer<ServerEvent> events;
@@ -107,8 +105,6 @@ public SMTPHandler(Mailboxes mailboxes, Consumer<ServerEvent> events, BooleanSup
 + server = new MailServer(mailboxes);
 + server.startSMTP(0);
 ```
-
-
 
 ```java
 var events = new ConcurrentLinkedQueue<ServerEvent>();
@@ -178,7 +174,7 @@ Test gửi thư qua SMTP rồi đọc lại đúng nội dung qua POP3. Test cũ
 **Khi viết callback, hãy nhớ ba điều sau.**
 
 - Trả quyền xử lý cho Netty sớm. Nhiều kết nối có thể gọi hàm cùng lúc. Nếu cần gom sự kiện, hãy dùng hàng đợi an toàn cho nhiều luồng như `ConcurrentLinkedQueue`. Tránh truy vấn chậm ngay trong hàm.
-- Cả hai handler và `Mailboxes` đều dùng [EventListeners.isolate](../../src/main/java/io/github/tlavu2004/testmailserver/event/EventListeners.java). Nếu callback ném `RuntimeException` ngay khi chạy, server ghi cảnh báo, bỏ qua lần thông báo lỗi và tiếp tục xử lý thư. Sự kiện tiếp theo vẫn được báo như thường.
+- Cả hai handler và `Mailboxes` đều dùng [EventListeners.isolate](../../src/main/java/io/github/tlavu2004/testmailserver/event/core/EventListeners.java). Nếu callback ném `RuntimeException` ngay khi chạy, server ghi cảnh báo, bỏ qua lần thông báo lỗi và tiếp tục xử lý thư. Sự kiện tiếp theo vẫn được báo như thường.
 - Chỉ lời gọi callback được bảo vệ. Cách xử lý lỗi ghi file vẫn giữ nguyên. Hàm này không bắt `Error` của Java hay lỗi phát sinh sau đó trên luồng JavaFX.
 
 ### Kiểm tra kiểu ngay khi biên dịch
@@ -325,12 +321,12 @@ Hai lần thử cuối chạy riêng ngoài Maven. 32 thư chỉ có 11 timestam
 
 ## 7. Thứ tự đọc mã và câu hỏi tự kiểm tra
 
-1. [ServerEvent.java](../../src/main/java/io/github/tlavu2004/testmailserver/event/ServerEvent.java), [SessionEvent.java](../../src/main/java/io/github/tlavu2004/testmailserver/event/session/SessionEvent.java), [SessionLogEvent.java](../../src/main/java/io/github/tlavu2004/testmailserver/event/session/SessionLogEvent.java), [MailboxEvent.java](../../src/main/java/io/github/tlavu2004/testmailserver/event/mailbox/MailboxEvent.java) — Kiểu nào được phép gửi vào listener?
+1. [ServerEvent.java](../../src/main/java/io/github/tlavu2004/testmailserver/event/core/ServerEvent.java), [SessionEvent.java](../../src/main/java/io/github/tlavu2004/testmailserver/event/session/SessionEvent.java), [SessionLogEvent.java](../../src/main/java/io/github/tlavu2004/testmailserver/event/session/SessionLogEvent.java), [MailboxEvent.java](../../src/main/java/io/github/tlavu2004/testmailserver/event/mailbox/MailboxEvent.java) — Kiểu nào được phép gửi vào listener?
 2. [Mailboxes.java](../../src/main/java/io/github/tlavu2004/testmailserver/storage/Mailboxes.java) — Tìm thời điểm chọn đích, tạo tên, đổi tên và phát sự kiện. Điều gì xảy ra nếu bản sao thứ hai lỗi?
 3. [MailServer.java](../../src/main/java/io/github/tlavu2004/testmailserver/MailServer.java) — So sánh ba constructor công khai. Constructor nào chuyển sự kiện từ cả handler và kho?
 4. [SMTPHandler.java](../../src/main/java/io/github/tlavu2004/testmailserver/protocol/smtp/SMTPHandler.java), [POP3Handler.java](../../src/main/java/io/github/tlavu2004/testmailserver/protocol/pop3/POP3Handler.java) — Lần theo dấu chấm cuối DATA, rồi USER, RETR, DELE và QUIT.
 5. [UIEventBus.java](../../src/main/java/io/github/tlavu2004/testmailserver/ui/event/UIEventBus.java) — Tìm chỗ chuyển luồng trước khi cập nhật GUI.
-6. [MailServerTest.java](../../src/test/java/io/github/tlavu2004/testmailserver/MailServerTest.java), [ServerIsolationTest.java](../../src/test/java/io/github/tlavu2004/testmailserver/ServerIsolationTest.java) — Phân biệt vòng đời kết nối và cấu hình riêng của từng server.
-7. [ConcurrentDeliveryTest.java](../../src/test/java/io/github/tlavu2004/testmailserver/ConcurrentDeliveryTest.java), [AtomicDeliveryTest.java](../../src/test/java/io/github/tlavu2004/testmailserver/storage/AtomicDeliveryTest.java) — Test nào kiểm tra nhiều người ghi và test nào kiểm tra người đọc trong lúc ghi?
+6. [MailServerTest.java](../../src/test/java/io/github/tlavu2004/testmailserver/server/MailServerTest.java), [ServerIsolationTest.java](../../src/test/java/io/github/tlavu2004/testmailserver/server/ServerIsolationTest.java) — Phân biệt vòng đời kết nối và cấu hình riêng của từng server.
+7. [ConcurrentDeliveryTest.java](../../src/test/java/io/github/tlavu2004/testmailserver/server/ConcurrentDeliveryTest.java), [AtomicDeliveryTest.java](../../src/test/java/io/github/tlavu2004/testmailserver/storage/AtomicDeliveryTest.java) — Test nào kiểm tra nhiều người ghi và test nào kiểm tra người đọc trong lúc ghi?
 
 [Read in English](architecture.md)

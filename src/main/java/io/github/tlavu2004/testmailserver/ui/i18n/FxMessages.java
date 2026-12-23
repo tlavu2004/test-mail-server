@@ -1,4 +1,4 @@
-package io.github.tlavu2004.testmailserver.ui;
+package io.github.tlavu2004.testmailserver.ui.i18n;
 
 import java.util.Locale;
 
