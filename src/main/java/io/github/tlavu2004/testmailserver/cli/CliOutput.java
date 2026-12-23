@@ -25,13 +25,14 @@ public final class CliOutput {
      * @param stream destination output stream
      * @param text text to write
      */
-    public static void write(PrintStream stream, String text) {
+    public static void write(PrintStream stream, CharSequence text) {
+        String value = text.toString();
         if (System.getProperty("os.name").startsWith("Windows")
             && CliOutput.class.getModule().isNativeAccessEnabled()
-            && writeConsole(stream == System.err ? STD_ERROR_HANDLE : STD_OUTPUT_HANDLE, text)) {
+            && writeConsole(stream == System.err ? STD_ERROR_HANDLE : STD_OUTPUT_HANDLE, value)) {
             return;
         }
-        stream.writeBytes(text.getBytes(StandardCharsets.UTF_8));
+        stream.writeBytes(value.getBytes(StandardCharsets.UTF_8));
         stream.flush();
     }
 

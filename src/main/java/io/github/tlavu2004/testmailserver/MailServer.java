@@ -138,7 +138,7 @@ public class MailServer {
                 + (option.hasArg() ? " " + I18n.get("cli.value") : "");
             output.append("  %-32s %s%n".formatted(label, option.getDescription()));
         }
-        CliOutput.write(System.out, output.toString());
+        CliOutput.write(System.out, output);
     }
 
     private static void argumentError(String message, File directory) {
@@ -259,7 +259,7 @@ public class MailServer {
                 return;
             }
         }
-        final Consumer<ServerEvent> events = cmdLine.hasOption("c") ? event -> { } : UIEventBus::post;
+        final Consumer<ServerEvent> events = cmdLine.hasOption("c") ? _ -> { } : UIEventBus::post;
         final MailServer server = new MailServer(mailboxesDir, events);
         server.setRedirectToSender(cmdLine.hasOption("sr"));
 
