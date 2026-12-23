@@ -6,6 +6,10 @@ on:
 permissions:
   contents: read
 
+defaults:
+  run:
+    shell: bash
+
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -19,10 +23,13 @@ jobs:
           distribution: temurin
           java-version: '25'
           cache: maven
+      - uses: actions/setup-python@v7
+        with:
+          python-version: '3.13'
       - name: Require a stable tag matching the project version
-        run: java .github/scripts/ReleaseVersionCheck.java pom.xml "$GITHUB_REF_NAME"
+        run: python .github/scripts/check_release_version.py pom.xml "$GITHUB_REF_NAME"
       - name: Initialize Maven Wrapper
-        run: java .github/scripts/MavenBootstrap.java
+        run: python .github/scripts/bootstrap_maven.py
       - run: ./mvnw -B clean verify
       - name: Stage executable and checksum
         run: |

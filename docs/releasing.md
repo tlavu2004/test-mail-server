@@ -2,8 +2,8 @@
 
 The Verify workflow runs the Java 25 Maven Wrapper build on Windows, Linux
 and macOS for pull requests and pushes to master, using one job per operating
-system. Java source-file scripts initialize Maven and validate the release tag
-using JDK 25. The wrapper initialization retries HTTP 429 up to three times with
+system. Both workflows use Bash for commands and Python 3.13 for the Maven
+bootstrap and release tag validation. The wrapper retries HTTP 429 up to three times with
 increasing delays. Each job then launches both Maven profiles with JUnit,
 sends and retrieves MIME messages, checks SMTP and POP3 ports, and restarts on
 the same ports after interrupting Maven. Linux GUI uses Xvfb. macOS GUI uses
