@@ -16,6 +16,21 @@ from the repository root. The binary wrapper verifies the bundled Wrapper JAR an
 the Maven 3.9.16 ZIP against separate SHA-256 digests. Java extracts the ZIP, so
 you do not need a system Maven installation or an external unzip utility.
 
+### Run from source
+
+From a desktop terminal, choose one profile. Both start SMTP on 2225 and POP3
+on 3335. Maven resolves JavaFX for the GUI automatically.
+
+| Mode | Windows PowerShell or cmd | Git Bash, Linux or macOS |
+| --- | --- | --- |
+| Desktop | `.\mvnw.cmd -Pgui` | `./mvnw -Pgui` |
+| Console | `.\mvnw.cmd -Pconsole` | `./mvnw -Pconsole` |
+
+See [Running from source](docs/development/running.md) for ports, language,
+mail storage, IDE setup and troubleshooting.
+
+### Build and run the packaged JAR
+
 On Windows (PowerShell or Command Prompt):
 
 ```powershell
