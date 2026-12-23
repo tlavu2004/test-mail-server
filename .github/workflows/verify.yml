@@ -21,7 +21,9 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-latest, windows-latest, macos-latest]
+        # Temporarily omit macos-latest because hosted ARM64 runner queues repeatedly take too long.
+        # Restore macos-latest once runner capacity allows reliable verification.
+        os: [ubuntu-latest, windows-latest]
     runs-on: ${{ matrix.os }}
     timeout-minutes: 25
     steps:
