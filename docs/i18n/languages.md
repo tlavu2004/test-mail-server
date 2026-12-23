@@ -62,8 +62,8 @@ The third launches the desktop in Vietnamese.
 ## Internationalization and localization
 
 **Internationalization (i18n)** provides shared keys, locale selection and
-fallback. [I18n](../../src/main/java/io/github/tlavu2004/testmailserver/ui/I18n.java)
-works without JavaFX. [FxMessages](../../src/main/java/io/github/tlavu2004/testmailserver/ui/FxMessages.java)
+fallback. [I18n](../../src/main/java/io/github/tlavu2004/testmailserver/ui/i18n/I18n.java)
+works without JavaFX. [FxMessages](../../src/main/java/io/github/tlavu2004/testmailserver/ui/i18n/FxMessages.java)
 binds desktop text to an observable locale. The JVM locale stays unchanged.
 
 **Localization (l10n)** supplies the wording for labels, tooltips, dialogs,
@@ -97,7 +97,7 @@ Renaming a pane class leaves its translation keys unchanged.
 1. Copy `messages.properties` to `messages_<language>.properties`, for example `messages_fr.properties`.
 2. Translate the values in UTF-8. Keep every key and avoid blank values.
 3. Update `I18n.selectLanguage`, `I18n.language`, the menu in `Application`, CLI help and documentation.
-4. Add the suffix to [I18nTest](../../src/test/java/io/github/tlavu2004/testmailserver/ui/I18nTest.java)
+4. Add the suffix to [I18nTest](../../src/test/java/io/github/tlavu2004/testmailserver/ui/i18n/I18nTest.java)
    and check a representative label with a regional locale such as `fr-FR`.
 5. Run `./mvnw clean verify` or `.\mvnw.cmd clean verify` on Windows.
    The coverage test reads files directly so inherited English values cannot hide missing translations.

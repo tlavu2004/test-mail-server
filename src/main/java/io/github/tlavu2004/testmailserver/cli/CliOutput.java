@@ -1,4 +1,4 @@
-package io.github.tlavu2004.testmailserver;
+package io.github.tlavu2004.testmailserver.cli;
 
 import java.io.PrintStream;
 import java.lang.foreign.Arena;
@@ -12,14 +12,20 @@ import static java.lang.foreign.ValueLayout.ADDRESS;
 import static java.lang.foreign.ValueLayout.JAVA_INT;
 
 /** Writes localized help and diagnostics without changing the shell's code page. */
-final class CliOutput {
+public final class CliOutput {
     private static final int STD_OUTPUT_HANDLE = -11;
     private static final int STD_ERROR_HANDLE = -12;
 
     private CliOutput() {
     }
 
-    static void write(PrintStream stream, String text) {
+    /**
+     * Writes localized text to the given stream.
+     *
+     * @param stream destination output stream
+     * @param text text to write
+     */
+    public static void write(PrintStream stream, String text) {
         if (System.getProperty("os.name").startsWith("Windows")
             && CliOutput.class.getModule().isNativeAccessEnabled()
             && writeConsole(stream == System.err ? STD_ERROR_HANDLE : STD_OUTPUT_HANDLE, text)) {

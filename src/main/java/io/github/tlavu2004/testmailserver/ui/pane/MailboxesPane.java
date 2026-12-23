@@ -36,8 +36,8 @@ import io.github.tlavu2004.testmailserver.MailServer;
 import io.github.tlavu2004.testmailserver.event.mailbox.MailboxEvent;
 import io.github.tlavu2004.testmailserver.event.mailbox.MailboxEventType;
 import io.github.tlavu2004.testmailserver.storage.Mailboxes;
-import io.github.tlavu2004.testmailserver.ui.FxMessages;
 import io.github.tlavu2004.testmailserver.ui.event.UIEventBus;
+import io.github.tlavu2004.testmailserver.ui.i18n.FxMessages;
 
 /**
  * Users mailboxes pane.

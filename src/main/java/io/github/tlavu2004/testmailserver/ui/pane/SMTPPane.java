@@ -25,7 +25,7 @@ import io.github.tlavu2004.testmailserver.MailServer;
 import io.github.tlavu2004.testmailserver.event.session.SessionEvent;
 import io.github.tlavu2004.testmailserver.event.smtp.SMTPSessionEvent;
 import io.github.tlavu2004.testmailserver.event.smtp.SMTPSessionLogEvent;
-import io.github.tlavu2004.testmailserver.ui.FxMessages;
+import io.github.tlavu2004.testmailserver.ui.i18n.FxMessages;
 
 /**
  * SMTP server pane.

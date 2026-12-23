@@ -1,4 +1,4 @@
-package io.github.tlavu2004.testmailserver.event;
+package io.github.tlavu2004.testmailserver.event.core;
 
 import java.util.Objects;
 import java.util.function.Consumer;

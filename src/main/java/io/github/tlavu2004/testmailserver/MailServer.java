@@ -45,14 +45,15 @@ import org.apache.commons.cli.UnrecognizedOptionException;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
-import io.github.tlavu2004.testmailserver.event.ServerEvent;
+import io.github.tlavu2004.testmailserver.cli.CliOutput;
+import io.github.tlavu2004.testmailserver.event.core.ServerEvent;
 import io.github.tlavu2004.testmailserver.network.DaemonEventLoopGroup;
 import io.github.tlavu2004.testmailserver.protocol.pop3.POP3Handler;
 import io.github.tlavu2004.testmailserver.protocol.smtp.SMTPHandler;
 import io.github.tlavu2004.testmailserver.storage.Mailboxes;
-import io.github.tlavu2004.testmailserver.ui.I18n;
 import io.github.tlavu2004.testmailserver.ui.application.Application;
 import io.github.tlavu2004.testmailserver.ui.event.UIEventBus;
+import io.github.tlavu2004.testmailserver.ui.i18n.I18n;
 
 /**
  * Mail server.

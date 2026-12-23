@@ -1,4 +1,4 @@
-package io.github.tlavu2004.testmailserver;
+package io.github.tlavu2004.testmailserver.integration;
 
 import java.io.BufferedReader;
 import java.io.ByteArrayInputStream;

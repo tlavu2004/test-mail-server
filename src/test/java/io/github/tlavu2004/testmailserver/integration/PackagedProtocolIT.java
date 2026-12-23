@@ -1,4 +1,4 @@
-package io.github.tlavu2004.testmailserver;
+package io.github.tlavu2004.testmailserver.integration;
 
 import java.io.IOException;
 import java.net.ConnectException;
@@ -16,9 +16,9 @@ import org.junit.jupiter.params.provider.ValueSource;
 import org.junit.jupiter.api.Timeout;
 import org.junit.jupiter.api.io.TempDir;
 
-import io.github.tlavu2004.testmailserver.ProtocolTestSupport.Connection;
+import io.github.tlavu2004.testmailserver.integration.ProtocolTestSupport.Connection;
 
-import static io.github.tlavu2004.testmailserver.ProtocolTestSupport.checkDeliveries;
+import static io.github.tlavu2004.testmailserver.integration.ProtocolTestSupport.checkDeliveries;
 import static java.nio.charset.StandardCharsets.US_ASCII;
 import static java.nio.charset.StandardCharsets.UTF_8;
 import static org.junit.jupiter.api.Assertions.assertEquals;

@@ -85,14 +85,19 @@ Java sources live under `src/main/java/io/github/tlavu2004/testmailserver/`.
 | Path | Purpose |
 | --- | --- |
 | `MailServer.java` | Command-line entry point and server lifecycle |
+| `cli/` | Localized console output |
 | `network/` | Netty event loop threads |
 | `protocol/smtp/`, `protocol/pop3/` | Protocol handlers |
 | `storage/` | File-backed mailboxes |
+| `event/core/` | Shared event interface and listener isolation |
 | `event/` | Mailbox, session, SMTP and POP3 events |
 | `ui/application/`, `ui/pane/`, `ui/event/` | JavaFX startup, tabs and UI event delivery |
+| `ui/i18n/` | Shared message lookup and JavaFX language bindings |
 
 `src/main/resources/` contains icons, styles and UTF-8 message bundles under
 `i18n/`. The packaged application logs to stdout at INFO via `logback.xml`.
+Server tests are grouped under `server/` and packaged/launch integration tests
+under `integration/` in the test source tree.
 Maven tests use `src/test/resources/logback-test.xml` at WARN. The test configuration
 is excluded from the application JAR.
 

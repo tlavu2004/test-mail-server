@@ -22,7 +22,7 @@ import io.github.tlavu2004.testmailserver.MailServer;
 import io.github.tlavu2004.testmailserver.event.pop3.POP3SessionEvent;
 import io.github.tlavu2004.testmailserver.event.pop3.POP3SessionLogEvent;
 import io.github.tlavu2004.testmailserver.event.session.SessionEvent;
-import io.github.tlavu2004.testmailserver.ui.FxMessages;
+import io.github.tlavu2004.testmailserver.ui.i18n.FxMessages;
 
 /**
  * POP3 server pane.

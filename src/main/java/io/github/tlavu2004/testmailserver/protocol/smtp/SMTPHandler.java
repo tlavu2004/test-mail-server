@@ -41,8 +41,8 @@ import io.netty.util.CharsetUtil;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
-import io.github.tlavu2004.testmailserver.event.EventListeners;
-import io.github.tlavu2004.testmailserver.event.ServerEvent;
+import io.github.tlavu2004.testmailserver.event.core.EventListeners;
+import io.github.tlavu2004.testmailserver.event.core.ServerEvent;
 import io.github.tlavu2004.testmailserver.event.session.SessionEvent;
 import io.github.tlavu2004.testmailserver.event.session.SessionLogEvent.Direction;
 import io.github.tlavu2004.testmailserver.event.smtp.SMTPSessionEvent;

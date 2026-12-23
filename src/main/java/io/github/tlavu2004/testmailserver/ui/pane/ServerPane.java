@@ -43,9 +43,9 @@ import org.slf4j.LoggerFactory;
 
 import io.github.tlavu2004.testmailserver.event.session.SessionLogEvent;
 import io.github.tlavu2004.testmailserver.event.session.SessionLogEvent.Direction;
-import io.github.tlavu2004.testmailserver.ui.FxMessages;
-import io.github.tlavu2004.testmailserver.ui.I18n;
 import io.github.tlavu2004.testmailserver.ui.event.UIEventBus;
+import io.github.tlavu2004.testmailserver.ui.i18n.FxMessages;
+import io.github.tlavu2004.testmailserver.ui.i18n.I18n;
 
 /**
  * Base class for SMTP and POP3 server pane.

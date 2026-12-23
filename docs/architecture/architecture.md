@@ -178,7 +178,7 @@ The test sends a message over SMTP and reads the same body over POP3. It checks 
 **Rules for writing a callback**
 
 - Return quickly. Several connections may call the function at once. Use a thread-safe collection such as `ConcurrentLinkedQueue` and avoid slow queries.
-- [EventListeners.isolate](../../src/main/java/io/github/tlavu2004/testmailserver/event/EventListeners.java) wraps the callback in both handlers and in `Mailboxes`. It logs a synchronous `RuntimeException` and lets mail processing continue. The failed notification is skipped. Later events still reach the callback.
+- [EventListeners.isolate](../../src/main/java/io/github/tlavu2004/testmailserver/event/core/EventListeners.java) wraps the callback in both handlers and in `Mailboxes`. It logs a synchronous `RuntimeException` and lets mail processing continue. The failed notification is skipped. Later events still reach the callback.
 - The wrapper covers only the callback. It leaves storage errors and Java `Error` handling unchanged. Exceptions raised later on the JavaFX thread occur outside the wrapper.
 
 ### Checking event types at compile time
@@ -325,12 +325,12 @@ The last two checks ran separately from Maven. Just 11 timestamps for 32 message
 
 ## 7. Source reading order and study questions
 
-1. [ServerEvent.java](../../src/main/java/io/github/tlavu2004/testmailserver/event/ServerEvent.java), [SessionEvent.java](../../src/main/java/io/github/tlavu2004/testmailserver/event/session/SessionEvent.java), [SessionLogEvent.java](../../src/main/java/io/github/tlavu2004/testmailserver/event/session/SessionLogEvent.java), [MailboxEvent.java](../../src/main/java/io/github/tlavu2004/testmailserver/event/mailbox/MailboxEvent.java) — Which types can the listener receive?
+1. [ServerEvent.java](../../src/main/java/io/github/tlavu2004/testmailserver/event/core/ServerEvent.java), [SessionEvent.java](../../src/main/java/io/github/tlavu2004/testmailserver/event/session/SessionEvent.java), [SessionLogEvent.java](../../src/main/java/io/github/tlavu2004/testmailserver/event/session/SessionLogEvent.java), [MailboxEvent.java](../../src/main/java/io/github/tlavu2004/testmailserver/event/mailbox/MailboxEvent.java) — Which types can the listener receive?
 2. [Mailboxes.java](../../src/main/java/io/github/tlavu2004/testmailserver/storage/Mailboxes.java) — Locate routing, naming, renaming and notification. What happens if the second copy fails?
 3. [MailServer.java](../../src/main/java/io/github/tlavu2004/testmailserver/MailServer.java) — Compare the public constructors. Which forwards events from both handlers and storage?
 4. [SMTPHandler.java](../../src/main/java/io/github/tlavu2004/testmailserver/protocol/smtp/SMTPHandler.java), [POP3Handler.java](../../src/main/java/io/github/tlavu2004/testmailserver/protocol/pop3/POP3Handler.java) — Trace the final DATA dot, then USER, RETR, DELE and QUIT.
 5. [UIEventBus.java](../../src/main/java/io/github/tlavu2004/testmailserver/ui/event/UIEventBus.java) — Locate the thread handoff before GUI updates.
-6. [MailServerTest.java](../../src/test/java/io/github/tlavu2004/testmailserver/MailServerTest.java), [ServerIsolationTest.java](../../src/test/java/io/github/tlavu2004/testmailserver/ServerIsolationTest.java) — Distinguish connection lifetime from per-server configuration.
-7. [ConcurrentDeliveryTest.java](../../src/test/java/io/github/tlavu2004/testmailserver/ConcurrentDeliveryTest.java), [AtomicDeliveryTest.java](../../src/test/java/io/github/tlavu2004/testmailserver/storage/AtomicDeliveryTest.java) — Which test covers competing writers and which covers a reader during a write?
+6. [MailServerTest.java](../../src/test/java/io/github/tlavu2004/testmailserver/server/MailServerTest.java), [ServerIsolationTest.java](../../src/test/java/io/github/tlavu2004/testmailserver/server/ServerIsolationTest.java) — Distinguish connection lifetime from per-server configuration.
+7. [ConcurrentDeliveryTest.java](../../src/test/java/io/github/tlavu2004/testmailserver/server/ConcurrentDeliveryTest.java), [AtomicDeliveryTest.java](../../src/test/java/io/github/tlavu2004/testmailserver/storage/AtomicDeliveryTest.java) — Which test covers competing writers and which covers a reader during a write?
 
 [Đọc bằng tiếng Việt](architecture.vi.md)
