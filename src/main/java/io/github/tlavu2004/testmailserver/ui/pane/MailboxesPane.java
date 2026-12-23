@@ -123,7 +123,7 @@ public final class MailboxesPane extends BorderPane {
             if (file.exists()) {
                 CompletableFuture.supplyAsync(() -> {
                     try {
-                        return String.join("\n", FileUtils.readLines(file, CharsetUtil.US_ASCII));
+                        return String.join("\n", FileUtils.readLines(file, CharsetUtil.UTF_8));
                     } catch (IOException ex) {
                         throw new RuntimeException(ex);
                     }

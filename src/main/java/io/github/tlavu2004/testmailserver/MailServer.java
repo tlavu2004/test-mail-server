@@ -411,11 +411,11 @@ public class MailServer {
                     // Decode delimiter-separated lines
                     channel.pipeline().addLast("frameDecoder",
                         new DelimiterBasedFrameDecoder(16384, Delimiters.lineDelimiter()));
-                    // String decoder
+                    // Map each octet to one character so MIME payloads round-trip without transcoding.
                     channel.pipeline().addLast("stringDecoder",
-                        new StringDecoder(CharsetUtil.US_ASCII));
+                        new StringDecoder(CharsetUtil.ISO_8859_1));
                     // Encode outgoing strings
-                    channel.pipeline().addLast("stringEncoder", new StringEncoder(CharsetUtil.US_ASCII));
+                    channel.pipeline().addLast("stringEncoder", new StringEncoder(CharsetUtil.ISO_8859_1));
                     // Protocol handler
                     channel.pipeline().addLast(handler);
                 }

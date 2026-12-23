@@ -17,9 +17,10 @@
 package io.github.tlavu2004.testmailserver.protocol.pop3;
 
 import java.io.File;
+import java.io.IOException;
+import java.nio.file.Files;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.ListIterator;
 import java.util.function.Consumer;
 
 import io.netty.channel.Channel;
@@ -31,7 +32,6 @@ import io.netty.handler.timeout.IdleStateEvent;
 import io.netty.util.Attribute;
 import io.netty.util.AttributeKey;
 import io.netty.util.CharsetUtil;
-import org.apache.commons.io.FileUtils;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -207,9 +207,7 @@ public class POP3Handler extends ChannelInboundHandlerAdapter {
                         if (!state.deleted.contains(mail)) {
                             final File file = mailboxes.getMessage(state.mailbox, state.messages.get(num - 1));
                             if (file.exists() && file.canRead()) {
-                                response = "+OK " + file.length() + "\r\n"
-                                    + String.join("\r\n", FileUtils.readLines(file, CharsetUtil.US_ASCII))
-                                    + "\r\n.\r\n";
+                                response = readMessage(file, -1);
                             } else {
                                 response = "-ERR Message deleted\r\n";
                             }
@@ -239,27 +237,7 @@ public class POP3Handler extends ChannelInboundHandlerAdapter {
                                 index = parts[1];
                                 if (index.matches("\\d+")) {
                                     num = Integer.parseInt(index);
-                                    var lines = new StringBuilder("+OK\r\n");
-                                    // Read message headers
-                                    final ListIterator<String> it = FileUtils
-                                        .readLines(file, CharsetUtil.US_ASCII).listIterator();
-                                    while (it.hasNext()) {
-                                        final String line = it.next();
-                                        lines.append(line).append("\r\n");
-                                        if (line.isEmpty()) {
-                                            break;
-                                        }
-                                    }
-                                    // Read message body
-                                    for (int i = 0; i < num; i++) {
-                                        if (it.hasNext()) {
-                                            final String line = it.next();
-                                            lines.append(line).append("\r\n");
-                                        } else {
-                                            break;
-                                        }
-                                    }
-                                    response = lines.append(".\r\n").toString();
+                                    response = readMessage(file, num);
                                 } else {
                                     response = "-ERR Invalid lines count format\r\n";
                                 }
@@ -320,13 +298,42 @@ public class POP3Handler extends ChannelInboundHandlerAdapter {
         } else {
             response = "-ERR Not implemented\r\n";
         }
-        logger.debug(">>: {}", response.trim());
         channel.writeAndFlush(response);
-        events.accept(new POP3SessionLogEvent(channelId, Direction.SERVER, response));
+        final String display = new String(response.getBytes(CharsetUtil.ISO_8859_1), CharsetUtil.UTF_8);
+        logger.debug(">>: {}", display.trim());
+        events.accept(new POP3SessionLogEvent(channelId, Direction.SERVER, display));
 
         if (closeConnection) {
             ctx.close();
         }
+    }
+
+    // RETR requests all lines (-1). TOP requests headers and a limited number of body lines.
+    private static String readMessage(File file, int bodyLines) throws IOException {
+        var response = new StringBuilder("+OK");
+        if (bodyLines < 0) {
+            response.append(' ').append(file.length());
+        }
+        response.append("\r\n");
+        try (var reader = Files.newBufferedReader(file.toPath(), CharsetUtil.ISO_8859_1)) {
+            boolean headers = true;
+            while (headers || bodyLines != 0) {
+                String line = reader.readLine();
+                if (line == null) {
+                    break;
+                }
+                if (line.startsWith(".")) {
+                    response.append('.');
+                }
+                response.append(line).append("\r\n");
+                if (headers) {
+                    headers = !line.isEmpty();
+                } else if (bodyLines > 0) {
+                    bodyLines--;
+                }
+            }
+        }
+        return response.append(".\r\n").toString();
     }
 
     /**
