@@ -34,22 +34,26 @@ jobs:
           python-version: '3.13'
       - name: Initialize Maven Wrapper
         run: python .github/scripts/bootstrap_maven.py
-      - name: Verify on Linux and macOS
-        id: verify_unix
-        if: runner.os != 'Windows'
+      - name: Build and verify
+        id: build
+        shell: bash
         run: ./mvnw -B clean verify
-      - name: Verify on Windows
-        if: runner.os == 'Windows'
-        run: .\mvnw.cmd -B clean verify
-      - name: Install virtual display for Linux GUI
-        if: runner.os == 'Linux'
-        run: sudo apt-get update && sudo apt-get install -y xvfb xauth libgtk-3-0t64
-      - name: Exercise Linux GUI
-        if: runner.os == 'Linux'
-        run: xvfb-run -a python src/test/python/test_launch_profiles.py gui
-      - name: Exercise macOS GUI
-        if: runner.os == 'macOS'
-        run: python src/test/python/test_launch_profiles.py gui
-      - name: Exercise console
-        if: ${{ !cancelled() && runner.os != 'Windows' && steps.verify_unix.outcome == 'success' }}
-        run: python src/test/python/test_launch_profiles.py console
+      - name: Prepare graphical environment
+        shell: bash
+        run: |
+          if [[ "$RUNNER_OS" == Linux ]]; then
+            sudo apt-get update
+            sudo apt-get install -y xvfb xauth libgtk-3-0t64
+          fi
+      - name: Test GUI profile
+        shell: bash
+        run: |
+          if [[ "$RUNNER_OS" == Linux ]]; then
+            xvfb-run -a ./mvnw -B -Dtest=LaunchProfileIT -Dlaunch.mode=gui test
+          else
+            ./mvnw -B -Dtest=LaunchProfileIT -Dlaunch.mode=gui test
+          fi
+      - name: Test console profile
+        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
+        shell: bash
+        run: ./mvnw -B -Dtest=LaunchProfileIT -Dlaunch.mode=console test
