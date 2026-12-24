@@ -48,9 +48,11 @@ The script runs a clean Maven build and packages the tested JAR, JavaFX modules 
 
 Extract the entire ZIP to a writable folder. Open `TestMailServer.exe` to launch the desktop interface. Keep `app` and `runtime` next to the executable. A system JDK and separate JavaFX SDK are unnecessary on the destination PC. By default the app stores mail under `.test-mail-server` relative to its working directory. To keep mail outside the installation, open a terminal in the extracted `TestMailServer` folder and pass an explicit path.
 
-### Extract and launch from Git Bash
+### Extract and launch
 
-From the repository root, run the following commands. Replace the ZIP filename if your build uses a different version.
+Choose one shell below and run its commands from the repository root. Replace the ZIP filename if your build uses a different version. Use a fresh extraction directory for each review run.
+
+#### Git Bash
 
 ```bash
 unzip target/test-mail-server-2.0.0-SNAPSHOT-windows-x64.zip -d target/pr9-review
@@ -61,8 +63,27 @@ unzip target/test-mail-server-2.0.0-SNAPSHOT-windows-x64.zip -d target/pr9-revie
 
 You can also extract the ZIP with Explorer and run the same launch command if you extracted it to the same destination.
 
-### Launch from PowerShell
+#### PowerShell
 
 ```powershell
-.\TestMailServer.exe --mail-dir "$HOME\TestMailServerMail"
+Expand-Archive -LiteralPath 'target/test-mail-server-2.0.0-SNAPSHOT-windows-x64.zip' -DestinationPath 'target/pr9-review'
+& .\target\pr9-review\TestMailServer\TestMailServer.exe `
+  -s 2225 -p 3335 -l vi `
+  -m "$PWD\target\pr9-review-mailbox"
+```
+
+### Verify desktop startup and shutdown
+
+While the Vietnamese GUI is open, run the check for your shell. Expect both SMTP port 2225 and POP3 port 3335 to be listening. Close the window with X and run the same check again. Expect no output for either port. Close any Docker or console instance using those ports before starting the desktop check.
+
+#### Git Bash
+
+```bash
+netstat -ano | grep -E ':(2225|3335)[[:space:]].*LISTENING'
+```
+
+#### PowerShell
+
+```powershell
+Get-NetTCPConnection -LocalPort 2225,3335 -State Listen -ErrorAction SilentlyContinue
 ```
