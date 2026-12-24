@@ -30,12 +30,12 @@ The image runs as UID and GID 10001 on a Java 25 runtime. Connect to localhost o
 
 ## Windows x64 desktop
 
-Set `JAVA_HOME` to a Windows x64 JDK 25 installation that includes `jpackage`. The Windows packaging script uses PowerShell for native Windows tooling and can be invoked directly from either shell.
+Set `JAVA_HOME` to a Windows x64 JDK 25 installation that includes `jpackage`. Use the common desktop build entry point from Git Bash. It dispatches to the Windows PowerShell packager. Desktop packaging currently supports Windows x64.
 
 ### Git Bash
 
 ```bash
-powershell.exe -NoProfile -File ./packaging/windows/build.ps1
+./packaging/build.sh
 ```
 
 ### PowerShell
@@ -48,11 +48,18 @@ The script runs a clean Maven build and packages the tested JAR, JavaFX modules 
 
 Extract the entire ZIP to a writable folder. Open `TestMailServer.exe` to launch the desktop interface. Keep `app` and `runtime` next to the executable. A system JDK and separate JavaFX SDK are unnecessary on the destination PC. By default the app stores mail under `.test-mail-server` relative to its working directory. To keep mail outside the installation, open a terminal in the extracted `TestMailServer` folder and pass an explicit path.
 
-### Launch from Git Bash
+### Extract and launch from Git Bash
+
+From the repository root, run the following commands. Replace the ZIP filename if your build uses a different version.
 
 ```bash
-./TestMailServer.exe --mail-dir "$HOME/TestMailServerMail"
+unzip target/test-mail-server-2.0.0-SNAPSHOT-windows-x64.zip -d target/pr9-review
+./target/pr9-review/TestMailServer/TestMailServer.exe \
+  -s 2225 -p 3335 -l vi \
+  -m "$PWD/target/pr9-review-mailbox"
 ```
+
+You can also extract the ZIP with Explorer and run the same launch command if you extracted it to the same destination.
 
 ### Launch from PowerShell
 
