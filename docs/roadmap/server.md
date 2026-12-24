@@ -6,6 +6,14 @@
 
 - [x] Add [Maven Wrapper launch profiles](../development/running.md) for GUI and console. Verify both modes from a terminal with JDK 25, without an IDE or a manually configured JavaFX SDK.
 
+## Deferred coverage, CI, and delivery
+
+These PR numbers are planned. Work is deferred while PostalWire CLI implements and tests its first SMTP-to-POP3 flow. Use the executable JAR for that integration.
+
+- [ ] **PR #12 — Test coverage.** Add JaCoCo, address test warnings, and add unit and integration tests for gaps found in the client integration. Measure the baseline before choosing a coverage threshold.
+- [ ] **PR #13 — CI verification.** Share verification between CI and release workflows. Add smoke tests for the Docker console image and Windows portable package, publish failure diagnostics, and review caching and Actions updates.
+- [ ] **PR #14 — Release delivery.** Publish the tested console image to GHCR with version tags and a recorded digest. Attach the Windows portable ZIP and checksums to the GitHub release alongside the executable JAR.
+
 ## Server improvements
 
 These server improvements are unscheduled. Check an item once its implementation and verification steps are complete. If you regularly test delivery to multiple recipients, start with the first item.
