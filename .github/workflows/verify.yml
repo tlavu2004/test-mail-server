@@ -4,6 +4,7 @@ on:
   push:
     branches: [master]
   workflow_dispatch:
+  workflow_call:
 
 permissions:
   contents: read
@@ -13,7 +14,7 @@ defaults:
     shell: bash
 
 concurrency:
-  group: verify-${{ github.ref }}
+  group: verify-${{ github.event_name }}-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
@@ -59,3 +60,28 @@ jobs:
       - name: Test console profile
         if: ${{ !cancelled() && steps.build.outcome == 'success' }}
         run: ./mvnw -B -Dtest=LaunchProfileIT -Dlaunch.mode=console test
+
+      - name: Build and smoke-test Docker console
+        if: runner.os == 'Linux'
+        run: |
+          docker build -t test-mail-server:ci .
+          python .github/scripts/smoke_distribution.py --image test-mail-server:ci
+      - name: Build and smoke-test Windows portable package
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          ./packaging/windows/build.ps1
+          $archive = Get-Item target/test-mail-server-*-windows-x64.zip
+          Expand-Archive -LiteralPath $archive.FullName -DestinationPath target/ci-portable
+          python .github/scripts/smoke_distribution.py --desktop target/ci-portable/TestMailServer/TestMailServer.exe
+      - name: Upload test diagnostics on failure
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: test-diagnostics-${{ runner.os }}
+          path: |
+            target/surefire-reports/
+            target/*.log
+            logs/
+          if-no-files-found: ignore
+          retention-days: 7
