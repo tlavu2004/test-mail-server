@@ -3,6 +3,10 @@ on:
   push:
     tags: ['v*.*.*']
 
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
 permissions:
   contents: read
 
@@ -42,8 +46,88 @@ jobs:
           path: target/test-mail-server-*.jar*
           if-no-files-found: error
 
-  draft:
+  desktop:
     needs: build
+    runs-on: windows-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: '25'
+          cache: maven
+      - uses: actions/setup-python@v7
+        with:
+          python-version: '3.13'
+      - run: python .github/scripts/bootstrap_maven.py
+      - name: Build and smoke-test Windows x64 ZIP
+        shell: pwsh
+        run: |
+          ./packaging/windows/build.ps1
+          $archive = Get-Item target/test-mail-server-*-windows-x64.zip
+          Expand-Archive -LiteralPath $archive.FullName -DestinationPath target/release-portable
+          python .github/scripts/smoke_distribution.py --desktop target/release-portable/TestMailServer/TestMailServer.exe
+      - name: Write ZIP checksum
+        run: |
+          cd target
+          archive="test-mail-server-${GITHUB_REF_NAME#v}-windows-x64.zip"
+          sha256sum "$archive" > "$archive.sha256"
+      - uses: actions/upload-artifact@v7
+        with:
+          name: release-windows
+          path: target/test-mail-server-*-windows-x64.zip*
+          if-no-files-found: error
+
+  container:
+    needs: [build, desktop]
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v7
+        with:
+          python-version: '3.13'
+      - uses: actions/download-artifact@v8
+        with:
+          name: release
+          path: target
+      - name: Build and smoke-test console image
+        run: |
+          (cd target && sha256sum -c ./*.sha256)
+          docker build --platform linux/amd64 \
+            --label "org.opencontainers.image.source=https://github.com/$GITHUB_REPOSITORY" \
+            --label "org.opencontainers.image.revision=$GITHUB_SHA" \
+            --label "org.opencontainers.image.version=${GITHUB_REF_NAME#v}" \
+            -t test-mail-server:release-candidate .
+          python .github/scripts/smoke_distribution.py --image test-mail-server:release-candidate
+      - name: Publish tested image to GHCR and record digest
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          image="ghcr.io/${GITHUB_REPOSITORY,,}"
+          version="${GITHUB_REF_NAME#v}"
+          printf '%s' "$GH_TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
+          docker tag test-mail-server:release-candidate "$image:$version"
+          docker push "$image:$version" | tee docker-push.log
+          digest="$(sed -nE 's/.*digest: (sha256:[0-9a-f]{64}).*/\1/p' docker-push.log)"
+          [[ "$digest" =~ ^sha256:[0-9a-f]{64}$ ]]
+          printf '%s\n%s\n' "$image:$version" "$image@$digest" > container-image.txt
+      - uses: actions/upload-artifact@v7
+        with:
+          name: release-container
+          path: container-image.txt
+          if-no-files-found: error
+
+  draft:
+    needs: [build, desktop, container]
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions:
@@ -51,10 +135,17 @@ jobs:
     steps:
       - uses: actions/download-artifact@v8
         with:
-          name: release
+          pattern: release*
+          merge-multiple: true
       - name: Create a draft for maintainer review
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          sha256sum -c *.sha256
-          gh release create "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --verify-tag --draft --generate-notes *.jar *.sha256
+          sha256sum -c ./*.sha256
+          {
+            printf '## Console container (Linux amd64)\n\n'
+            while IFS= read -r image; do printf -- '- %s\n' "$image"; done < container-image.txt
+          } > release-notes.md
+          gh release create "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --verify-tag --draft \
+            --title "Test Mail Server $GITHUB_REF_NAME" --notes-file release-notes.md --generate-notes \
+            ./*.jar ./*.zip ./*.sha256 container-image.txt
