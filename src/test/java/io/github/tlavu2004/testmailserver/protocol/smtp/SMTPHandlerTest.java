@@ -29,6 +29,7 @@ import io.github.tlavu2004.testmailserver.support.ExpectedLogs;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertInstanceOf;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class SMTPHandlerTest {
@@ -53,6 +54,13 @@ class SMTPHandlerTest {
             assertFalse(stream.getChannel().isOpen());
             assertFalse(Files.exists(file));
         }
+    }
+
+    @Test
+    void discardsTemporaryMessageWithoutAnOpenStream() throws IOException {
+        Path file = Files.createFile(directory.resolve("partial.msg"));
+        SMTPHandler.discardMessage(null, file.toFile());
+        assertFalse(Files.exists(file));
     }
 
     @Test
@@ -89,7 +97,7 @@ class SMTPHandlerTest {
             assertTrue(Files.exists(file));
             assertEquals(1, logs.list.size());
             assertEquals(Level.ERROR, logs.list.getFirst().getLevel());
-            assertTrue(ExpectedLogs.cause(logs.list.getFirst()) instanceof IOException);
+            assertInstanceOf(IOException.class, ExpectedLogs.cause(logs.list.getFirst()));
         }
     }
 }

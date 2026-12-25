@@ -125,3 +125,7 @@ Shows a list of user's mailboxes, messages in mailboxes and message's bodies.
 ## License
 
 [Original work](https://github.com/eugenehr/test-mail-server) copyright 2018–2020 Eugene Khrustalev. Fork modifications copyright 2024 Truong Le Anh Vu. This fork retains the [Apache License, Version 2.0](LICENSE).
+
+## Test coverage
+
+Run `./mvnw -B clean verify` (or `.\mvnw.cmd -B clean verify` in PowerShell). Open `target/site/jacoco/index.html` for the coverage report or use `target/site/jacoco/jacoco.xml` for automation. The report covers application code exercised inside the Maven test JVM. The packaged CLI and Maven launch checks start separate JVMs, whose execution is outside this baseline. Coverage is report-only while the baseline is reviewed.

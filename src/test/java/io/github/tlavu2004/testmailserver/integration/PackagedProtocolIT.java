@@ -80,6 +80,14 @@ class PackagedProtocolIT {
         assertEquals("vi", Files.readString(file));
     }
 
+    @Test
+    void rejectsInvalidConsolePortWithoutStartingTheServer(@TempDir Path home) throws Exception {
+        for (var port : List.of("-1", "65536", "not-a-port")) {
+            var output = runCli(home, 2, "--console", "--smtp-port", port, "--language", "en");
+            assertTrue(output.contains("--smtp-port") || output.contains("-s"), output);
+        }
+    }
+
     private static String runCli(Path home, int status, String... arguments) throws Exception {
         var args = new ArrayList<>(List.of(ProcessHandle.current().info().command().orElseThrow(),
             "-Duser.home=" + home, "-Duser.language=zz",
