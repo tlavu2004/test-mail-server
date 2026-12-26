@@ -92,8 +92,12 @@ final class ProtocolTestSupport {
             reader = new BufferedReader(new InputStreamReader(socket.getInputStream(), ISO_8859_1));
         }
 
-        void command(String text, String expected) throws IOException {
+        void send(String text) throws IOException {
             socket.getOutputStream().write((text + "\r\n").getBytes(UTF_8));
+        }
+
+        void command(String text, String expected) throws IOException {
+            send(text);
             expect(expected);
         }
 

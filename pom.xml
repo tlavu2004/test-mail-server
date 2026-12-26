@@ -11,6 +11,8 @@
     <properties>
         <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
         <maven.compiler.release>25</maven.compiler.release>
+        <jacoco.version>0.8.14</jacoco.version>
+        <jacoco.skip>false</jacoco.skip>
         <server.mainClass>io.github.tlavu2004.testmailserver.MailServer</server.mainClass>
         <smtp.port>2225</smtp.port>
         <pop3.port>3335</pop3.port>
@@ -54,6 +56,19 @@
             <artifactId>javafx-controls</artifactId>
             <version>25.0.5</version>
             <scope>provided</scope>
+        </dependency>
+        <dependency>
+            <groupId>org.jacoco</groupId>
+            <artifactId>org.jacoco.agent</artifactId>
+            <version>${jacoco.version}</version>
+            <classifier>runtime</classifier>
+            <scope>test</scope>
+        </dependency>
+        <dependency>
+            <groupId>org.jacoco</groupId>
+            <artifactId>org.jacoco.core</artifactId>
+            <version>${jacoco.version}</version>
+            <scope>test</scope>
         </dependency>
         <dependency>
             <groupId>org.junit.jupiter</groupId>
@@ -155,6 +170,25 @@
         </pluginManagement>
         <plugins>
             <plugin>
+                <groupId>org.jacoco</groupId>
+                <artifactId>jacoco-maven-plugin</artifactId>
+                <version>${jacoco.version}</version>
+                <executions>
+                    <execution>
+                        <goals>
+                            <goal>prepare-agent</goal>
+                        </goals>
+                    </execution>
+                    <execution>
+                        <id>coverage-report</id>
+                        <phase>verify</phase>
+                        <goals>
+                            <goal>report</goal>
+                        </goals>
+                    </execution>
+                </executions>
+            </plugin>
+            <plugin>
                 <groupId>org.apache.maven.plugins</groupId>
                 <artifactId>maven-compiler-plugin</artifactId>
                 <version>3.16.0</version>
@@ -181,6 +215,8 @@
                             </includes>
                             <systemPropertyVariables>
                                 <server.jar>${project.build.directory}/${project.build.finalName}.jar</server.jar>
+                                <server.coverage.data>${project.build.directory}/jacoco.exec</server.coverage.data>
+                                <server.coverage.skip>${jacoco.skip}</server.coverage.skip>
                             </systemPropertyVariables>
                         </configuration>
                     </execution>
