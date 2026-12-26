@@ -43,6 +43,14 @@ jobs:
       - name: Build and verify
         id: build
         run: ./mvnw -B clean verify
+      - name: Summarize JaCoCo coverage
+        run: python .github/scripts/summarize_coverage.py target/site/jacoco/jacoco.xml >> "$GITHUB_STEP_SUMMARY"
+      - name: Upload JaCoCo report
+        uses: actions/upload-artifact@v7
+        with:
+          name: jacoco-${{ runner.os }}
+          path: target/site/jacoco/
+          if-no-files-found: error
       - name: Prepare graphical environment
         run: |
           if [[ "$RUNNER_OS" == Linux ]]; then

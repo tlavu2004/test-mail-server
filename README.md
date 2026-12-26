@@ -128,4 +128,4 @@ Shows a list of user's mailboxes, messages in mailboxes and message's bodies.
 
 ## Test coverage
 
-Run `./mvnw -B clean verify` (or `.\mvnw.cmd -B clean verify` in PowerShell). Open `target/site/jacoco/index.html` for the coverage report or use `target/site/jacoco/jacoco.xml` for automation. The report covers application code exercised inside the Maven test JVM. The packaged CLI and Maven launch checks start separate JVMs, whose execution is outside this baseline. Coverage is report-only while the baseline is reviewed.
+Run `./mvnw -B clean verify` (or `.\mvnw.cmd -B clean verify` in PowerShell). Open `target/site/jacoco/index.html` for the coverage report or use `target/site/jacoco/jacoco.xml` for automation. The report combines application coverage from the Maven test JVM and the JVMs started by the packaged JAR tests. The separate Maven launch profile smoke checks are outside this report. Coverage is report-only while the baseline is reviewed.

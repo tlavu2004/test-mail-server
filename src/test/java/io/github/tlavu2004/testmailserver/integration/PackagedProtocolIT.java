@@ -3,6 +3,8 @@ package io.github.tlavu2004.testmailserver.integration;
 import java.io.IOException;
 import java.net.ConnectException;
 import java.net.ServerSocket;
+import java.net.InetAddress;
+import java.net.URISyntaxException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
@@ -10,6 +12,8 @@ import java.util.List;
 import java.util.concurrent.TimeUnit;
 import java.util.jar.JarFile;
 
+import org.jacoco.agent.rt.RT;
+import org.jacoco.core.tools.ExecDumpClient;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
@@ -92,6 +96,7 @@ class PackagedProtocolIT {
         var args = new ArrayList<>(List.of(ProcessHandle.current().info().command().orElseThrow(),
             "-Duser.home=" + home, "-Duser.language=zz",
             "-jar", System.getProperty("server.jar")));
+        addCoverageAgent(args, 0);
         args.addAll(List.of(arguments));
         var output = home.resolve("cli.log");
         var process = new ProcessBuilder(args).redirectErrorStream(true).redirectOutput(output.toFile()).start();
@@ -114,14 +119,21 @@ class PackagedProtocolIT {
         Path mailbox = Files.createDirectory(temp.resolve("mailbox"));
         int smtp;
         int pop;
+        int coveragePort = 0;
         try (var first = new ServerSocket(0); var second = new ServerSocket(0)) {
             smtp = first.getLocalPort();
             pop = second.getLocalPort();
+            if (collectCoverage()) {
+                try (var coverage = new ServerSocket(0, 1, InetAddress.getByName("127.0.0.1"))) {
+                    coveragePort = coverage.getLocalPort();
+                }
+            }
         }
 
         var java = ProcessHandle.current().info().command().orElseThrow();
         var args = new ArrayList<>(List.of(java, "-Duser.language=vi", "-jar", System.getProperty("server.jar"),
                 "-c", "-s", Integer.toString(smtp), "-p", Integer.toString(pop), "-m", mailbox.toString()));
+        addCoverageAgent(args, coveragePort);
         if (!language.isEmpty()) {
             args.addAll(List.of(language.split(" ")));
         }
@@ -156,6 +168,11 @@ class PackagedProtocolIT {
                 inbox.command("QUIT", "+OK");
             }
             checkDeliveries(smtp, pop, mailbox);
+            if (coveragePort != 0) {
+                // Process.destroy() can terminate the JVM without running shutdown hooks on Windows.
+                var dump = new ExecDumpClient().dump("127.0.0.1", coveragePort);
+                dump.save(coverageData().toFile(), true);
+            }
             var log = new String(Files.readAllBytes(temp.resolve("server.log")), US_ASCII);
             assertTrue(log.contains("SMTP server started on port " + smtp), log);
             assertTrue(log.contains("POP3 server started on port " + pop), log);
@@ -167,6 +184,25 @@ class PackagedProtocolIT {
             if (!server.waitFor(5, TimeUnit.SECONDS)) {
                 server.destroyForcibly().waitFor();
             }
+        }
+    }
+
+    private static boolean collectCoverage() {
+        return System.getProperty("server.coverage.data") != null && !Boolean.getBoolean("server.coverage.skip");
+    }
+
+    private static Path coverageData() {
+        return Path.of(System.getProperty("server.coverage.data"));
+    }
+
+    private static void addCoverageAgent(List<String> arguments, int port) throws URISyntaxException {
+        if (collectCoverage()) {
+            var agent = Path.of(RT.class.getProtectionDomain().getCodeSource().getLocation().toURI());
+            var output = port == 0
+                ? "output=file,append=true,destfile=" + coverageData()
+                : "output=tcpserver,address=127.0.0.1,port=" + port + ",dumponexit=false";
+            arguments.add(1, "-javaagent:" + agent + "=includes=io.github.tlavu2004.testmailserver.*,"
+                + output);
         }
     }
 
